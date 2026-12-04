@@ -1197,17 +1197,17 @@ fieldset.field legend {
   padding: 6px 0;
   min-height: 24px;
 }
-.soccer-tut-step[hidden], .bubble-tut-step[hidden], .ranger-tut-step[hidden], .arena-tut-step[hidden], .pipes-tut-step[hidden], .tank-tut-step[hidden] { display: none !important; }
+.soccer-tut-step[hidden], .bubble-tut-step[hidden], .ranger-tut-step[hidden], .arena-tut-step[hidden], .pipes-tut-step[hidden], .tank-tut-step[hidden], .racer-tut-step[hidden] { display: none !important; }
 .soccer-tut-icon {
   font-size: 2.5rem;
   text-align: center;
   margin-bottom: 6px;
 }
-.soccer-tut-step .tutorial-caption, .bubble-tut-step .tutorial-caption, .ranger-tut-step .tutorial-caption, .arena-tut-step .tutorial-caption, .pipes-tut-step .tutorial-caption, .tank-tut-step .tutorial-caption {
+.soccer-tut-step .tutorial-caption, .bubble-tut-step .tutorial-caption, .ranger-tut-step .tutorial-caption, .arena-tut-step .tutorial-caption, .pipes-tut-step .tutorial-caption, .tank-tut-step .tutorial-caption, .racer-tut-step .tutorial-caption {
   text-align: center;
   margin: 4px 0;
 }
-.soccer-tut-step .tutorial-caption strong, .bubble-tut-step .tutorial-caption strong, .ranger-tut-step .tutorial-caption strong, .arena-tut-step .tutorial-caption strong, .pipes-tut-step .tutorial-caption strong, .tank-tut-step .tutorial-caption strong {
+.soccer-tut-step .tutorial-caption strong, .bubble-tut-step .tutorial-caption strong, .ranger-tut-step .tutorial-caption strong, .arena-tut-step .tutorial-caption strong, .pipes-tut-step .tutorial-caption strong, .tank-tut-step .tutorial-caption strong, .racer-tut-step .tutorial-caption strong {
   color: var(--fg);
   font-size: 1.05rem;
 }
@@ -1598,3 +1598,56 @@ fieldset.field legend {
 
 /* a tile that links to a standalone game page */
 a.game-tile { text-decoration: none; }
+
+/* ================================================================
+   TURBO DASH
+   ================================================================ */
+.racer-config { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.racer-config[hidden], .racer-canvas-wrap[hidden] { display: none !important; }
+.racer-config-body {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 16px 16px 40px; width: 100%; max-width: 460px; margin: 0 auto; box-sizing: border-box;
+}
+.racer-field-label {
+  font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; text-align: center;
+}
+.racer-car-grid, .racer-track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.racer-car-btn, .racer-track-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 6px 12px; border-radius: 14px; cursor: pointer; touch-action: manipulation;
+  background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(255, 255, 255, 0.12);
+  color: var(--fg); font: inherit; transition: border-color 150ms, box-shadow 150ms, transform 100ms;
+}
+.racer-car-btn:active, .racer-track-btn:active { transform: scale(0.97); }
+.racer-car-btn.selected, .racer-track-btn.selected {
+  border-color: #ffd23f; box-shadow: 0 0 14px rgba(255, 210, 63, 0.35); background: rgba(255, 210, 63, 0.08);
+}
+.racer-car-preview { width: 84px; height: 76px; }
+.racer-car-name { font-size: 0.8rem; font-weight: 700; text-align: center; }
+.racer-stat { display: flex; justify-content: space-between; width: 100%; padding: 0 4px; box-sizing: border-box; font-size: 0.68rem; color: var(--muted); }
+.racer-dots { color: #ffd23f; letter-spacing: 1px; }
+.racer-dots i { color: rgba(255, 255, 255, 0.18); font-style: normal; }
+.racer-car-best { font-size: 0.7rem; color: var(--muted); min-height: 1.1em; }
+.racer-track-btn { padding: 14px 6px; min-height: 64px; justify-content: center; }
+.racer-track-name { font-size: 0.78rem; font-weight: 700; text-align: center; }
+.racer-track-sub { font-size: 0.68rem; color: var(--muted); }
+.racer-track-btn.track-meadow { background: linear-gradient(160deg, rgba(99, 201, 90, 0.28), rgba(255, 255, 255, 0.04)); }
+.racer-track-btn.track-forest { background: linear-gradient(160deg, rgba(224, 128, 46, 0.3), rgba(255, 255, 255, 0.04)); }
+.racer-track-btn.track-canyon { background: linear-gradient(160deg, rgba(235, 184, 119, 0.32), rgba(255, 255, 255, 0.04)); }
+.racer-best-line { margin: 0; font-size: 0.8rem; color: var(--muted); text-align: center; min-height: 1.2em; }
+.racer-start-btn { width: 100%; max-width: 320px; font-size: 1.05rem; padding: 14px; }
+.racer-canvas-wrap { flex: 1 1 auto; min-height: 0; width: 100%; position: relative; overflow: hidden; background: #63c95a; touch-action: none; }
+#racer-canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; }
+.racer-result-card { text-align: center; max-width: 340px; }
+.racer-medal { font-size: 64px; line-height: 1; margin: 4px 0 2px; }
+.racer-result-title { margin: 4px 0 12px; }
+.racer-result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.racer-result-stats div { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+.racer-result-stats span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.racer-result-stats strong { font-size: 1rem; }
+.racer-result-note { margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); }
+.racer-result-actions { justify-content: center; gap: 10px; }
+.racer-ghost-btn {
+  padding: 10px 18px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer;
+  background: transparent; color: var(--fg); border: 2px solid rgba(255, 255, 255, 0.25);
+}

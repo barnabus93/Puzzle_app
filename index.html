@@ -126,6 +126,24 @@
             </svg>
             <span class="tile-label">SPACE RANGER</span>
           </button>
+          <button class="game-tile" data-game="racer" data-category="action">
+            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="6" fill="#63c95a"/>
+              <path d="M17 0 H47 L51 64 H13 Z" fill="#5b606c"/>
+              <path d="M17 0 L13 64 H10 L14 0 Z" fill="#ff4d5e"/><path d="M47 0 L51 64 H54 L50 0 Z" fill="#ff4d5e"/>
+              <path d="M15.5 8 L14.8 18 H11.8 L12.5 8 Z M14.4 28 L13.7 38 H10.7 L11.4 28 Z M13.3 48 L12.6 58 H9.6 L10.3 48 Z" fill="#fff"/>
+              <path d="M48.5 8 L49.2 18 H52.2 L51.5 8 Z M49.6 28 L50.3 38 H53.3 L52.6 28 Z M50.7 48 L51.4 58 H54.4 L53.7 48 Z" fill="#fff"/>
+              <rect x="31" y="4" width="2" height="8" fill="#fff" opacity=".8"/><rect x="31" y="22" width="2" height="8" fill="#fff" opacity=".8"/>
+              <path d="M38 14 L44 14 L42.5 7 L39.5 7 Z" fill="#ff7a1a"/><rect x="37" y="13.5" width="8" height="2.5" rx="1" fill="#c9481a"/>
+              <ellipse cx="29" cy="50" rx="8" ry="11" fill="#000" opacity=".25"/>
+              <rect x="20" y="34" width="14" height="22" rx="4" fill="#b8283a"/>
+              <rect x="20" y="31" width="14" height="22" rx="4" fill="#ff4d5e"/>
+              <ellipse cx="27" cy="40" rx="4" ry="5" fill="#9fe3ff"/>
+              <rect x="26" y="31" width="2" height="21" fill="#ffd23f"/>
+              <ellipse cx="27" cy="58" rx="3" ry="4" fill="#ff8a1f"/>
+            </svg>
+            <span class="tile-label">TURBO DASH</span>
+          </button>
           <button class="game-tile" data-game="arena" data-category="versus">
             <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
               <rect width="64" height="64" rx="6" fill="#241c2e"/>
@@ -1354,9 +1372,107 @@
       </div>
     </div>
 
+
+    <!-- ============================================================ -->
+    <!-- TURBO DASH (logic in racer.js)                                -->
+    <!-- ============================================================ -->
+    <div id="screen-racer" class="screen" hidden>
+      <header class="app-header">
+        <button class="menu-btn" type="button" data-back aria-label="Back to menu">&larr; MENU</button>
+        <div class="counter">TURBO DASH</div>
+        <button id="racer-garage-top" class="menu-btn" type="button" hidden>GARAGE</button>
+      </header>
+      <div id="racer-config" class="racer-config">
+        <div class="racer-config-body">
+          <div class="racer-field-label">Pick your ride</div>
+          <div id="racer-cars" class="racer-car-grid">
+            <button class="racer-car-btn" type="button" data-car="scooter">
+              <canvas class="racer-car-preview" width="84" height="76" aria-hidden="true"></canvas>
+              <span class="racer-car-name">Zippy Scooter</span>
+              <span class="racer-stat"><span>Speed</span><span class="racer-dots">&#9679;<i>&#9679;&#9679;</i></span></span>
+              <span class="racer-stat"><span>Steering</span><span class="racer-dots">&#9679;&#9679;&#9679;<i></i></span></span>
+              <span class="racer-car-best"></span>
+            </button>
+            <button class="racer-car-btn" type="button" data-car="coupe">
+              <canvas class="racer-car-preview" width="84" height="76" aria-hidden="true"></canvas>
+              <span class="racer-car-name">Blue Coupe</span>
+              <span class="racer-stat"><span>Speed</span><span class="racer-dots">&#9679;&#9679;<i>&#9679;</i></span></span>
+              <span class="racer-stat"><span>Steering</span><span class="racer-dots">&#9679;&#9679;<i>&#9679;</i></span></span>
+              <span class="racer-car-best"></span>
+            </button>
+            <button class="racer-car-btn" type="button" data-car="rocket">
+              <canvas class="racer-car-preview" width="84" height="76" aria-hidden="true"></canvas>
+              <span class="racer-car-name">Red Rocket</span>
+              <span class="racer-stat"><span>Speed</span><span class="racer-dots">&#9679;&#9679;&#9679;<i></i></span></span>
+              <span class="racer-stat"><span>Steering</span><span class="racer-dots">&#9679;<i>&#9679;&#9679;</i></span></span>
+              <span class="racer-car-best"></span>
+            </button>
+          </div>
+          <div class="racer-field-label">Pick a track</div>
+          <div id="racer-tracks" class="racer-track-grid">
+            <button class="racer-track-btn track-meadow" type="button" data-track="simple"><span class="racer-track-name">Sunny Meadow</span><span class="racer-track-sub">Easy</span></button>
+            <button class="racer-track-btn track-forest" type="button" data-track="moderate"><span class="racer-track-name">Autumn Woods</span><span class="racer-track-sub">Medium</span></button>
+            <button class="racer-track-btn track-canyon" type="button" data-track="difficult"><span class="racer-track-name">Canyon Rush</span><span class="racer-track-sub">Hard</span></button>
+          </div>
+          <p id="racer-best-line" class="racer-best-line"></p>
+          <button id="racer-start-btn" type="button" class="primary-btn racer-start-btn">Race! &rarr;</button>
+        </div>
+      </div>
+
+      <div id="racer-canvas-wrap" class="racer-canvas-wrap" hidden>
+        <canvas id="racer-canvas"></canvas>
+      </div>
+
+      <div id="racer-tutorial-modal" class="modal" role="dialog" aria-modal="true" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card tutorial-card" style="max-width:360px;">
+          <h2 style="text-align:center;">How to Play</h2>
+          <div class="racer-tut-step" data-step="0">
+            <div class="soccer-tut-icon">&#127950;&#65039;</div>
+            <p class="tutorial-caption"><strong>Pick a ride</strong></p>
+            <p class="tutorial-caption">The Scooter steers best, the Rocket is fastest, and the Coupe is in between. Every ride can win gold!</p>
+          </div>
+          <div class="racer-tut-step" data-step="1" hidden>
+            <div class="soccer-tut-icon">&#128070;</div>
+            <p class="tutorial-caption"><strong>Drag to steer</strong></p>
+            <p class="tutorial-caption">Put your finger anywhere on the road and slide it left or right &mdash; your car follows. Arrow keys work too. Your car drives itself forward.</p>
+          </div>
+          <div class="racer-tut-step" data-step="2" hidden>
+            <div class="soccer-tut-icon">&#127937;</div>
+            <p class="tutorial-caption"><strong>Dodge &amp; dash</strong></p>
+            <p class="tutorial-caption">Bumping cones, barrels and rocks slows you down. Oil makes you slide, blue pads give a boost, and coins are a bonus. Reach the finish fast for a gold medal!</p>
+          </div>
+          <div class="modal-actions" style="justify-content:space-between;">
+            <button id="racer-tut-prev" type="button" class="danger-btn" hidden>&larr; Back</button>
+            <button id="racer-tut-next" type="button" class="primary-btn">Next &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="racer-result-modal" class="modal" role="dialog" aria-modal="true" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card racer-result-card">
+          <div id="racer-result-medal" class="racer-medal" aria-hidden="true"></div>
+          <h2 id="racer-result-title" class="racer-result-title"></h2>
+          <div class="racer-result-stats">
+            <div><span>Time</span><strong id="racer-result-time"></strong></div>
+            <div><span>Best</span><strong id="racer-result-best"></strong></div>
+            <div><span>Coins</span><strong id="racer-result-coins"></strong></div>
+            <div><span>Bumps</span><strong id="racer-result-crashes"></strong></div>
+          </div>
+          <p id="racer-result-note" class="racer-result-note"></p>
+          <div class="modal-actions racer-result-actions">
+            <button id="racer-garage-btn" type="button" class="racer-ghost-btn">Garage</button>
+            <button id="racer-again-btn" type="button" class="primary-btn">Race again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="puzzles.js"></script>
     <script src="arrow-puzzles.js"></script>
     <script src="onefill-puzzles.js"></script>
+    <script src="racer.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
