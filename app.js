@@ -26,6 +26,30 @@
   // 1. SHARED UTILITIES & CONSTANTS
   // ================================================================
   const DIFFICULTIES = { simple: "Simple", moderate: "Moderate", difficult: "Difficult" };
+
+  // High-DPI canvases: keep the backing store at the screen's real pixel
+  // density (so drawings are sharp on phones) while canvas.width/height keep
+  // reporting CSS pixels, which is what all the game code works in. The 2D
+  // context is pre-scaled to match; hidpiReset() restores that scale.
+  const CANVAS_W = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+  const CANVAS_H = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "height");
+  function makeHiDPI(canvas) {
+    if (!canvas || canvas.__hidpi || !CANVAS_W || !CANVAS_W.set) return canvas;
+    canvas.__hidpi = true;
+    let lw = CANVAS_W.get.call(canvas), lh = CANVAS_H.get.call(canvas);
+    const apply = () => {
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      canvas.__dpr = dpr;
+      CANVAS_W.set.call(canvas, Math.max(1, Math.round(lw * dpr)));
+      CANVAS_H.set.call(canvas, Math.max(1, Math.round(lh * dpr)));
+      canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    Object.defineProperty(canvas, "width", { configurable: true, get: () => lw, set: (v) => { lw = v; apply(); } });
+    Object.defineProperty(canvas, "height", { configurable: true, get: () => lh, set: (v) => { lh = v; apply(); } });
+    apply();
+    return canvas;
+  }
+  function hidpiReset(ctx) { const d = ctx.canvas.__dpr || 1; ctx.setTransform(d, 0, 0, d, 0, 0); }
   const BLOCK_STYLES = { wood: true, cars: true, fruit: true };
 
   function encodeSvg(svg) {
@@ -1126,7 +1150,7 @@
 
     initCanvas() {
       this.canvas = document.getElementById("hen-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -1146,8 +1170,8 @@
     },
 
     drawBackground() {
-      if (this.bgCache) { this.ctx.drawImage(this.bgCache, 0, 0); return; }
-      const c = document.createElement("canvas");
+      if (this.bgCache) { this.ctx.drawImage(this.bgCache, 0, 0, this.canvas.width, this.canvas.height); return; }
+      const c = makeHiDPI(document.createElement("canvas"));
       c.width = this.canvas.width; c.height = this.canvas.height;
       const g = c.getContext("2d");
       const cp = this.cellPx;
@@ -1176,7 +1200,7 @@
         }
       }
       this.bgCache = c;
-      this.ctx.drawImage(c, 0, 0);
+      this.ctx.drawImage(c, 0, 0, this.canvas.width, this.canvas.height);
     },
 
     drawHen() {
@@ -2638,7 +2662,7 @@
 
     onEnter() {
       soccer.canvas = document.getElementById("soccer-canvas");
-      soccer.ctx = soccer.canvas.getContext("2d");
+      makeHiDPI(soccer.canvas); soccer.ctx = soccer.canvas.getContext("2d");
       soccer.state.completed = soccerStore.getInt("completedCount", 0);
       document.getElementById("soccer-completed-count").textContent = String(soccer.state.completed);
 
@@ -2770,7 +2794,7 @@
     // --- Setup ---
     initCanvas() {
       this.canvas = document.getElementById("bubble-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -3530,7 +3554,7 @@
     // --- Setup ---
     initCanvas() {
       this.canvas = document.getElementById("ranger-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -4283,7 +4307,7 @@
     // --- Setup ---
     initCanvas() {
       this.canvas = document.getElementById("arena-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -5270,7 +5294,7 @@
     // --- Setup ---
     initCanvas() {
       this.canvas = document.getElementById("pipes-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -5827,7 +5851,7 @@
     // --- Setup / world transform ----------------------------------------
     initCanvas() {
       this.canvas = document.getElementById("tank-canvas");
-      this.ctx = this.canvas.getContext("2d");
+      makeHiDPI(this.canvas); this.ctx = this.canvas.getContext("2d");
       this.sizeCanvas();
     },
 
@@ -5844,7 +5868,7 @@
 
     applyWorldTransform() {
       const ctx = this.ctx;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      hidpiReset(ctx);
       if (this.rotated) { ctx.translate(0, this.canvas.height); ctx.rotate(-Math.PI / 2); }
     },
 
