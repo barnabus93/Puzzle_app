@@ -4028,68 +4028,121 @@
 
     drawParticles() {
       const ctx = this.ctx;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
       for (const p of this.state.particles) {
-        ctx.globalAlpha = Math.max(0, 1 - p.t / 0.4);
-        ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
+        const k = Math.max(0, 1 - p.t / 0.4);
+        ctx.globalAlpha = k; ctx.fillStyle = p.color; ctx.strokeStyle = p.color; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.2 + 2.6 * k, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - (p.vx || 0) * 0.05, p.y - (p.vy || 0) * 0.05); ctx.stroke();
       }
-      ctx.globalAlpha = 1;
-    },
-
-    drawBullet(b) {
-      const ctx = this.ctx;
-      ctx.fillStyle = "#7fe8ff";
-      ctx.beginPath();
-      ctx.roundRect(b.x - this.bulletR * 0.6, b.y - this.bulletR * 1.6, this.bulletR * 1.2, this.bulletR * 3.2, this.bulletR);
-      ctx.fill();
-    },
-
-    // Oriented along its own travel direction (aimed shots aren't always
-    // vertical), and colored distinctly from the player's cyan bullets.
-    drawEnemyBullet(b) {
-      const ctx = this.ctx;
-      const angle = Math.atan2(b.vy, b.vx) - Math.PI / 2;
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(angle);
-      ctx.fillStyle = "#ff6b6b";
-      ctx.beginPath();
-      ctx.roundRect(-this.bulletR * 0.6, -this.bulletR * 1.6, this.bulletR * 1.2, this.bulletR * 3.2, this.bulletR);
-      ctx.fill();
       ctx.restore();
     },
 
-    drawEnemy(e) {
-      const ctx = this.ctx, r = e.r;
-      ctx.fillStyle = RANGER_ENEMY_COLORS[e.type];
-      ctx.beginPath();
-      if (e.type === "drone") {
-        ctx.moveTo(e.x, e.y + r); ctx.lineTo(e.x - r * 0.85, e.y - r * 0.7); ctx.lineTo(e.x + r * 0.85, e.y - r * 0.7);
-      } else if (e.type === "weaver") {
-        ctx.moveTo(e.x, e.y - r); ctx.lineTo(e.x + r, e.y); ctx.lineTo(e.x, e.y + r); ctx.lineTo(e.x - r, e.y);
-      } else {
-        ctx.moveTo(e.x, e.y + r); ctx.lineTo(e.x - r, e.y - r * 0.6); ctx.lineTo(e.x, e.y - r * 0.1); ctx.lineTo(e.x + r, e.y - r * 0.6);
-      }
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
+    // Player laser: a glowing bolt with a fading trail.
+    drawBullet(b) {
+      const ctx = this.ctx, R = this.bulletR;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const tg = ctx.createLinearGradient(b.x, b.y - R * 1.6, b.x, b.y + R * 6);
+      tg.addColorStop(0, "rgba(127,232,255,0.9)"); tg.addColorStop(1, "rgba(127,232,255,0)");
+      ctx.fillStyle = tg; ctx.fillRect(b.x - R * 0.5, b.y - R * 1.6, R, R * 7.6);
+      ctx.fillStyle = "rgba(127,232,255,0.35)"; ctx.beginPath(); ctx.ellipse(b.x, b.y, R * 1.3, R * 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(b.x - R * 0.35, b.y - R * 1.6, R * 0.7, R * 3, R * 0.35); ctx.fill();
+      ctx.restore();
     },
 
+    // Enemy shot: a pulsing plasma orb, so it never reads as a friendly laser.
+    drawEnemyBullet(b) {
+      const ctx = this.ctx, R = this.bulletR, t = performance.now() / 90;
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, R * 2.6);
+      g.addColorStop(0, "rgba(255,240,200,1)"); g.addColorStop(0.35, "rgba(255,110,80,0.9)"); g.addColorStop(1, "rgba(255,60,60,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, R * (2.3 + 0.3 * Math.sin(t)), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    },
+
+    // Enemies all point down (toward the player), engines glowing at the top.
+    drawEnemy(e) {
+      const ctx = this.ctx, r = e.r, now = performance.now();
+      const col = RANGER_ENEMY_COLORS[e.type], dark = shadeHex(col, 0.55), light = shadeHex(col, 1.35);
+      ctx.save(); ctx.translate(e.x, e.y);
+      const glow = (x, y, rad, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); };
+      const fl = 0.75 + 0.25 * Math.sin(now / 50 + e.x);
+      if (e.type === "drone") { // saucer drone with a single big eye
+        glow(0, -r * 0.7, r * 0.7 * fl, "rgba(255,150,90,0.8)");
+        ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(-r * 0.9, 0, r * 0.3, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(r * 0.9, 0, r * 0.3, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+        g.addColorStop(0, light); g.addColorStop(0.6, col); g.addColorStop(1, dark);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1a0f1f"; ctx.beginPath(); ctx.arc(0, r * 0.12, r * 0.38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffe066"; ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.17, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      } else if (e.type === "weaver") { // stingray with flapping wings
+        const flap = Math.sin(now / 160 + e.y * 0.05) * 0.25;
+        ctx.fillStyle = dark;
+        for (const sx of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(sx * r * 0.25, -r * 0.4);
+          ctx.quadraticCurveTo(sx * r * 1.5, -r * (0.6 + flap), sx * r * 1.2, r * (0.3 - flap));
+          ctx.quadraticCurveTo(sx * r * 0.6, r * 0.1, sx * r * 0.2, r * 0.45); ctx.closePath(); ctx.fill();
+        }
+        const g = ctx.createLinearGradient(0, -r, 0, r);
+        g.addColorStop(0, light); g.addColorStop(1, dark);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.45, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.45, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#7fe8ff"; ctx.shadowColor = "#7fe8ff"; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(0, r * 0.1, r * 0.16 * (0.8 + 0.4 * fl), 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      } else { // hunter: twin-prong arrow fighter
+        glow(-r * 0.35, -r * 0.8, r * 0.45 * fl, "rgba(255,200,90,0.85)"); glow(r * 0.35, -r * 0.8, r * 0.45 * fl, "rgba(255,200,90,0.85)");
+        const g = ctx.createLinearGradient(-r, 0, r, 0);
+        g.addColorStop(0, dark); g.addColorStop(0.5, light); g.addColorStop(1, dark);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(0, r * 0.4); ctx.lineTo(-r * 0.3, r * 1.05); ctx.lineTo(-r, -r * 0.55); ctx.lineTo(-r * 0.45, -r * 0.75);
+        ctx.lineTo(0, -r * 0.2); ctx.lineTo(r * 0.45, -r * 0.75); ctx.lineTo(r, -r * 0.55); ctx.lineTo(r * 0.3, r * 1.05); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = "#1a0f1f"; ctx.beginPath(); ctx.ellipse(0, r * 0.15, r * 0.2, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff4d5e"; ctx.shadowColor = "#ff4d5e"; ctx.shadowBlur = 6;
+        ctx.beginPath(); ctx.ellipse(0, r * 0.22, r * 0.1, r * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    },
+
+    // Player fighter, nose up, with twin flickering engines.
     drawShip() {
       const s = this.state, now = performance.now();
       if (now < s.invulnUntil && Math.floor(now / 100) % 2 === 0) return;
       const ctx = this.ctx, x = s.ship.x, y = s.ship.y, r = this.shipR;
-      ctx.save();
-      ctx.fillStyle = "#ffb545";
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.35, y + r * 0.7); ctx.lineTo(x - r * 0.15, y + r * 1.3); ctx.lineTo(x + r * 0.15, y + r * 1.3); ctx.lineTo(x + r * 0.35, y + r * 0.7);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#4fc3e8";
-      ctx.beginPath();
-      ctx.moveTo(x, y - r * 1.1); ctx.lineTo(x - r * 0.85, y + r * 0.8); ctx.lineTo(x + r * 0.85, y + r * 0.8);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#dff6ff";
-      ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 0.32, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(x, y);
+      // engine flames
+      for (const ex of [-0.3, 0.3]) {
+        const fl = 0.7 + Math.random() * 0.3;
+        const fg = ctx.createLinearGradient(0, r * 0.7, 0, r * (0.9 + 0.9 * fl));
+        fg.addColorStop(0, "rgba(255,245,200,1)"); fg.addColorStop(0.4, "rgba(255,170,60,0.9)"); fg.addColorStop(1, "rgba(255,80,40,0)");
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.moveTo(r * (ex - 0.14), r * 0.72); ctx.quadraticCurveTo(r * ex, r * (1.3 + 0.6 * fl), r * (ex + 0.14), r * 0.72); ctx.closePath(); ctx.fill();
+      }
+      // wings
+      const wg = ctx.createLinearGradient(-r, 0, r, 0);
+      wg.addColorStop(0, "#1f6fa8"); wg.addColorStop(0.5, "#3a9fe0"); wg.addColorStop(1, "#1f6fa8");
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.35); ctx.lineTo(r * 1.0, r * 0.55); ctx.lineTo(r * 0.95, r * 0.8); ctx.lineTo(r * 0.25, r * 0.6);
+      ctx.lineTo(-r * 0.25, r * 0.6); ctx.lineTo(-r * 0.95, r * 0.8); ctx.lineTo(-r * 1.0, r * 0.55); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffb545"; ctx.fillRect(-r * 0.86, r * 0.52, r * 0.3, r * 0.08); ctx.fillRect(r * 0.56, r * 0.52, r * 0.3, r * 0.08);
+      ctx.fillStyle = Math.floor(now / 350) % 2 ? "#ff4d5e" : "#39e36b";
+      ctx.beginPath(); ctx.arc(-r * 0.97, r * 0.7, r * 0.07, 0, Math.PI * 2); ctx.arc(r * 0.97, r * 0.7, r * 0.07, 0, Math.PI * 2); ctx.fill();
+      // hull
+      const hg = ctx.createLinearGradient(-r * 0.35, 0, r * 0.35, 0);
+      hg.addColorStop(0, "#9fdcf5"); hg.addColorStop(0.45, "#f2fbff"); hg.addColorStop(1, "#6bb8de");
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.moveTo(0, -r * 1.15); ctx.quadraticCurveTo(r * 0.4, -r * 0.4, r * 0.34, r * 0.75);
+      ctx.lineTo(-r * 0.34, r * 0.75); ctx.quadraticCurveTo(-r * 0.4, -r * 0.4, 0, -r * 1.15); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(10,40,70,0.45)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#ffb545"; ctx.fillRect(-r * 0.05, -r * 0.95, r * 0.1, r * 0.35);
+      // engine nozzles
+      ctx.fillStyle = "#2a3140"; ctx.fillRect(-r * 0.44, r * 0.6, r * 0.28, r * 0.16); ctx.fillRect(r * 0.16, r * 0.6, r * 0.28, r * 0.16);
+      // cockpit
+      const cg = ctx.createLinearGradient(0, -r * 0.55, 0, r * 0.05);
+      cg.addColorStop(0, "#e9fbff"); cg.addColorStop(1, "#1f5f9a");
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, -r * 0.22, r * 0.17, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.ellipse(-r * 0.05, -r * 0.34, r * 0.05, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     },
 
@@ -7381,6 +7434,11 @@
   };
   // Debug handle (read-only introspection for manual testing; harmless).
   try { if (typeof window !== "undefined") window.__racer = racer; } catch (e) { /* ignore */ }
+
+  // Debug handles (read-only introspection for manual testing; harmless).
+  try {
+    if (typeof window !== "undefined") Object.assign(window, { __slider: slider, __arrow: arrow, __hen: hen, __onefill: onefill, __bubble: bub, __ranger: ranger, __pipes: pipes });
+  } catch (e) { /* ignore */ }
 
   // ================================================================
   // 24. INIT & LOCALSTORAGE MIGRATION
