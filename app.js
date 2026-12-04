@@ -688,8 +688,9 @@
   // 11. ARROW — HELPERS & RENDERING
   // ================================================================
   const ARROW_COLORS = {
-    target: "#c8302b",
-    palette: ["#5a7aa8","#8a7a4a","#5a8a5a","#8a5a7a","#6a7a3a","#4a6a8a","#8a6a3a","#5a4a7a","#3a7a6a","#7a4a5a","#6a5a3a","#4a7a4a"],
+    target: "#e5383b",
+    // bright jewel tones, kept clear of red so the target piece always stands out
+    palette: ["#3a86ff","#ffbe0b","#06d6a0","#8338ec","#2ec4b6","#90be6d","#4361ee","#b5179e","#43aa8b","#f9c74f","#577590","#9b5de5"],
   };
   const DIR_DELTA = { n: [-1, 0], s: [1, 0], e: [0, 1], w: [0, -1] };
 
@@ -734,6 +735,44 @@
     return { r0, c0, r1, c1 };
   }
 
+  // One piece as a single raised shape: rounded cells joined by bridges, a
+  // darker bevel underneath, a glossy top, faint direction chevrons on every
+  // cell and a bold arrow on the head cell (the target also gets a gold rim).
+  function arrowPieceSvg(p, c0, r0, color) {
+    const light = shadeHex(color, 1.3), dark = shadeHex(color, 0.62);
+    const rot = { e: 0, s: 90, w: 180, n: 270 }[p.dir];
+    const cells = p.cells.map(([r, c]) => [(c - c0) * 100, (r - r0) * 100]);
+    const has = new Set(p.cells.map(([r, c]) => r + "," + c));
+    const bridges = [];
+    for (const [r, c] of p.cells) {
+      if (has.has(r + "," + (c + 1))) bridges.push([(c - c0) * 100 + 50, (r - r0) * 100 + 5, 100, 86]);
+      if (has.has((r + 1) + "," + c)) bridges.push([(c - c0) * 100 + 5, (r - r0) * 100 + 50, 90, 100]);
+    }
+    const tall = Math.max(...cells.map((c) => c[1])) + 100;
+    let out = "<defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='" + tall + "'><stop offset='0' stop-color='" + light + "'/><stop offset='1' stop-color='" + color + "'/></linearGradient></defs>";
+    // bevel (dark, shifted down) then the glossy top
+    for (const [x, y] of cells) out += "<rect x='" + (x + 5) + "' y='" + (y + 9) + "' width='90' height='88' rx='14' fill='" + dark + "'/>";
+    for (const [x, y, w, h] of bridges) out += "<rect x='" + x + "' y='" + (y + 4) + "' width='" + w + "' height='" + h + "' fill='" + dark + "'/>";
+    for (const [x, y] of cells) out += "<rect x='" + (x + 5) + "' y='" + (y + 5) + "' width='90' height='86' rx='14' fill='url(#g)'/>";
+    for (const [x, y, w, h] of bridges) out += "<rect x='" + x + "' y='" + y + "' width='" + w + "' height='" + (h - 4) + "' fill='url(#g)'/>";
+    p.cells.forEach(([r, c], i) => { // gloss only on top-facing cells
+      if (has.has((r - 1) + "," + c)) return;
+      const [x, y] = cells[i];
+      out += "<rect x='" + (x + 13) + "' y='" + (y + 10) + "' width='74' height='14' rx='7' fill='#fff' opacity='0.25'/>";
+    });
+    if (p.isTarget) for (const [x, y] of cells) out += "<rect x='" + (x + 8) + "' y='" + (y + 8) + "' width='84' height='80' rx='11' fill='none' stroke='#ffd23f' stroke-width='4' opacity='0.9'/>";
+    const head = arrowHeadCell(p), hx = (head[1] - c0) * 100 + 50, hy = (head[0] - r0) * 100 + 48;
+    for (const [x, y] of cells) {
+      const cx = x + 50, cy = y + 48;
+      if (cx === hx && cy === hy) continue;
+      out += "<path d='M" + (cx - 9) + " " + (cy - 14) + " L" + (cx + 7) + " " + cy + " L" + (cx - 9) + " " + (cy + 14) + "' fill='none' stroke='#fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' opacity='0.35' transform='rotate(" + rot + " " + cx + " " + cy + ")'/>";
+    }
+    const arrowPath = "M" + (hx - 26) + " " + (hy - 9) + " H" + (hx + 2) + " V" + (hy - 22) + " L" + (hx + 28) + " " + hy + " L" + (hx + 2) + " " + (hy + 22) + " V" + (hy + 9) + " H" + (hx - 26) + " Z";
+    out += "<path d='" + arrowPath + "' fill='rgba(0,0,0,0.3)' transform='translate(0 4) rotate(" + rot + " " + hx + " " + hy + ")'/>";
+    out += "<path d='" + arrowPath + "' fill='#ffffff' stroke='" + dark + "' stroke-width='3' stroke-linejoin='round' transform='rotate(" + rot + " " + hx + " " + hy + ")'/>";
+    return out;
+  }
+
   function arrowGlyph(cx, cy, dir, size) {
     const s = size * 0.6;
     let pts;
@@ -757,8 +796,9 @@
       let cp = Math.min(Math.floor(availW / s.gridW), Math.floor(availH / s.gridH));
       cp = Math.max(28, Math.min(64, cp));
       this.boardEl.style.setProperty("--acell", cp + "px");
-      this.boardEl.style.width = (cp * s.gridW) + "px";
-      this.boardEl.style.height = (cp * s.gridH) + "px";
+      // + the 3px border on each side (the board is border-box), so no row or column is clipped
+      this.boardEl.style.width = (cp * s.gridW + 6) + "px";
+      this.boardEl.style.height = (cp * s.gridH + 6) + "px";
     },
 
     cellPx() {
@@ -775,13 +815,7 @@
         const color = arrowPieceColor(p);
 
         const vbW = (c1 - c0 + 1) * 100, vbH = (r1 - r0 + 1) * 100;
-        let svgInner = "";
-        for (const [cr, cc] of p.cells) {
-          svgInner += "<rect x='" + ((cc - c0) * 100 + 3) + "' y='" + ((cr - r0) * 100 + 3) + "' width='94' height='94' rx='8' fill='" + color + "'/>";
-        }
-        const headCell = arrowHeadCell(p);
-        const hcx = (headCell[1] - c0) * 100 + 50, hcy = (headCell[0] - r0) * 100 + 50;
-        svgInner += arrowGlyph(hcx, hcy, p.dir, 40);
+        const svgInner = arrowPieceSvg(p, c0, r0, color);
         const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + vbW + " " + vbH + "'>" + svgInner + "</svg>";
 
         const el = document.createElement("div");
@@ -1778,6 +1812,7 @@
     renderBoard() {
       this.boardEl.querySelectorAll(".onefill-cell").forEach((c) => c.remove());
       this.svgEl.innerHTML = "";
+      if (this.headEl) this.headEl.hidden = true;
       this.cellEls = [];
       const g = this.state.grid;
       for (let r = 0; r < OF_SIZE; r++) {
@@ -1789,6 +1824,7 @@
           if (g[r][c] === 1) el.classList.add("onefill-cell--obstacle");
           if (r === this.state.start[0] && c === this.state.start[1]) {
             el.classList.add("onefill-cell--start", "onefill-cell--filled");
+            el.style.setProperty("--h", String(this.hueAt(0)));
           }
           this.boardEl.insertBefore(el, this.svgEl);
           this.cellEls.push(el);
@@ -1819,11 +1855,35 @@
       return { x: pad + c * step + cp / 2, y: pad + r * step + cp / 2 };
     },
 
+    // The path shifts from cyan through purple to pink as it grows.
+    hueAt(i) {
+      const n = Math.max(2, this.state.nonObstacleCount || 2);
+      return Math.round(185 + 135 * Math.min(1, i / (n - 1)));
+    },
+
+    // A glowing dot marks the end of the path (the start cell has its own).
+    markHead() {
+      if (!this.headEl || !this.headEl.isConnected) {
+        this.headEl = document.createElement("div");
+        this.headEl.className = "onefill-headdot";
+        this.boardEl.appendChild(this.headEl);
+      }
+      const path = this.state.currentPath;
+      if (path.length < 2) { this.headEl.hidden = true; return; }
+      const last = path[path.length - 1], p = this.cellCenter(last[0], last[1]);
+      this.headEl.hidden = false;
+      this.headEl.style.left = p.x + "px"; this.headEl.style.top = p.y + "px";
+      this.headEl.style.setProperty("--h", String(this.hueAt(path.length - 1)));
+    },
+
     addLineSeg(fromR, fromC, toR, toC) {
       const from = this.cellCenter(fromR, fromC);
       const to = this.cellCenter(toR, toC);
       const ns = "http://www.w3.org/2000/svg";
       const line = document.createElementNS(ns, "line");
+      const h = this.hueAt(this.state.currentPath.length - 1);
+      line.style.stroke = "hsl(" + h + ", 100%, 62%)";
+      line.style.filter = "drop-shadow(0 0 5px hsl(" + h + ", 100%, 55%))";
       line.setAttribute("x1", from.x);
       line.setAttribute("y1", from.y);
       line.setAttribute("x2", to.x);
@@ -1851,8 +1911,9 @@
           const popped = path.pop();
           this.state.grid[popped[0]][popped[1]] = 0;
           const el = this.getCellEl(popped[0], popped[1]);
-          if (el) { el.classList.remove("onefill-cell--filled", "onefill-cell--start"); }
+          if (el) { el.classList.remove("onefill-cell--filled", "onefill-cell--start"); el.style.removeProperty("--h"); }
           this.removeLastLine();
+          this.markHead();
           this.updateProgress();
           return;
         }
@@ -1865,8 +1926,9 @@
       path.push([r, c]);
       this.state.grid[r][c] = 2;
       const el = this.getCellEl(r, c);
-      if (el) el.classList.add("onefill-cell--filled");
+      if (el) { el.classList.add("onefill-cell--filled"); el.style.setProperty("--h", String(this.hueAt(path.length - 1))); }
       this.addLineSeg(last[0], last[1], r, c);
+      this.markHead();
       this.updateProgress();
 
       if (path.length === this.state.nonObstacleCount) {
@@ -5532,6 +5594,7 @@
       this.sizeCanvas();
       this.updateStatus();
       this.draw(performance.now());
+      this.kickAnim();
     },
 
     // --- Input: tap a tile to rotate it a quarter turn clockwise ---
@@ -5596,7 +5659,10 @@
 
     isAnimating(now) {
       const b = this.state.board;
-      return !!b && b.tiles.some((t) => t.animStart && now - t.animStart < PIPE_ROTATE_MS);
+      if (!b) return false;
+      if (b.tiles.some((t) => t.animStart && now - t.animStart < PIPE_ROTATE_MS)) return true;
+      // keep the liquid visibly flowing while the board is on screen
+      return router.current === "pipes" && this.state.wet.size > 0 && !document.hidden;
     },
 
     stopAnim() {
@@ -5605,11 +5671,11 @@
 
     // Strokes one pipe tile's shape: a line from the tile center to every
     // open side, or a quarter-circle arc for elbows (the curved look).
-    strokePipe(x0, y0, mask, width, color) {
+    strokePipe(x0, y0, mask, width, color, dash, dashOffset) {
       const ctx = this.ctx, cp = this.cellPx, h = cp / 2;
       const cx = x0 + h, cy = y0 + h;
       ctx.strokeStyle = color; ctx.fillStyle = color;
-      ctx.lineWidth = width; ctx.lineCap = "butt";
+      ctx.lineWidth = width; ctx.lineCap = "butt"; ctx.setLineDash(dash || []); ctx.lineDashOffset = dashOffset || 0;
       ctx.beginPath();
       const arc = { 3: [1, 0, Math.PI / 2, Math.PI], 6: [1, 1, Math.PI, Math.PI * 1.5],
                     12: [0, 1, Math.PI * 1.5, Math.PI * 2], 9: [0, 0, 0, Math.PI / 2] }[mask];
@@ -5624,8 +5690,21 @@
         ctx.lineTo(cx + d.dc * h, cy + d.dr * h);
       }
       ctx.stroke();
+      ctx.setLineDash([]);
       // Round hub where lines meet (tees, crosses, dead-end caps).
-      ctx.beginPath(); ctx.arc(cx, cy, width / 2, 0, Math.PI * 2); ctx.fill();
+      if (!dash) { ctx.beginPath(); ctx.arc(cx, cy, width / 2, 0, Math.PI * 2); ctx.fill(); }
+    },
+
+    // Metal coupling bands where a pipe meets the tile edge.
+    drawCollars(x0, y0, mask) {
+      const ctx = this.ctx, cp = this.cellPx, h = cp / 2, bw = cp * 0.42, bt = cp * 0.09;
+      for (const d of PIPE_DIRS) {
+        if (!(mask & d.bit)) continue;
+        const ex = x0 + h + d.dc * (h - bt / 2), ey = y0 + h + d.dr * (h - bt / 2);
+        const w = d.dc ? bt : bw, hh = d.dc ? bw : bt;
+        ctx.fillStyle = "#4a4756"; ctx.fillRect(ex - w / 2, ey - hh / 2, w, hh);
+        ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(ex - w / 2, ey - hh / 2, d.dc ? w : w, d.dc ? hh * 0.25 : hh * 0.35);
+      }
     },
 
     drawTile(idx, now) {
@@ -5640,14 +5719,22 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(x0, y0, cp, cp); ctx.clip();
       // Start and goal tiles get their own color so they stand out from the pipes.
-      ctx.fillStyle = isSource ? "#1d3a26" : isDrain ? (isWet ? "#4a3d12" : "#3a2f10") : isWet ? liquid.tint : "#1c1a22";
-      ctx.fillRect(x0, y0, cp, cp);
+      // a beveled metal plate with corner rivets
+      const base = isSource ? "#1d3a26" : isDrain ? (isWet ? "#4a3d12" : "#3a2f10") : isWet ? liquid.tint : "#211f29";
+      const plate = ctx.createLinearGradient(x0, y0, x0, y0 + cp);
+      plate.addColorStop(0, shadeHex(base.length === 7 ? base : "#211f29", 1.25)); plate.addColorStop(1, base.length === 7 ? base : "#211f29");
+      ctx.fillStyle = base; ctx.fillRect(x0, y0, cp, cp);
+      if (base.length === 7) { ctx.fillStyle = plate; ctx.fillRect(x0, y0, cp, cp); }
+      ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(x0 + 1, y0 + 1, cp - 2, 1.5);
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x0 + 1, y0 + cp - 2.5, cp - 2, 1.5);
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      for (const [rx, ry] of [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]]) { ctx.beginPath(); ctx.arc(x0 + cp * rx, y0 + cp * ry, cp * 0.028, 0, Math.PI * 2); ctx.fill(); }
       if (isSource || isDrain) {
         ctx.strokeStyle = isSource ? PIPE_START_COLOR : PIPE_GOAL_COLOR;
         ctx.lineWidth = 3;
         ctx.strokeRect(x0 + 1.5, y0 + 1.5, cp - 3, cp - 3);
       } else {
-        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.strokeStyle = "rgba(0,0,0,0.45)";
         ctx.lineWidth = 1;
         ctx.strokeRect(x0 + 0.5, y0 + 0.5, cp - 1, cp - 1);
       }
@@ -5660,9 +5747,20 @@
       }
       ctx.translate(cx, cy); ctx.rotate(angle); ctx.translate(-cx, -cy);
       const mask = pipeMask(tile);
-      this.strokePipe(x0, y0, mask, cp * 0.34, "#6d6a78");
+      // metal tube: dark rim, body, a light sheen, then the channel inside
+      this.strokePipe(x0, y0, mask, cp * 0.4, "#34323d");
+      this.strokePipe(x0, y0, mask, cp * 0.34, "#8a8797");
+      this.strokePipe(x0, y0, mask, cp * 0.27, "#a9a6b6");
+      this.drawCollars(x0, y0, mask);
+      ctx.save();
       if (isWet && liquid.blur) { ctx.shadowColor = liquid.glow; ctx.shadowBlur = liquid.blur; }
-      this.strokePipe(x0, y0, mask, cp * 0.2, isWet ? liquid.wet : "#2b2933");
+      this.strokePipe(x0, y0, mask, cp * 0.2, isWet ? liquid.wet : "#1f1d26");
+      ctx.restore();
+      if (isWet) { // moving highlights show the liquid flowing
+        ctx.globalAlpha = 0.55;
+        this.strokePipe(x0, y0, mask, cp * 0.07, "#ffffff", [cp * 0.1, cp * 0.22], -(now / 18) % (cp * 0.32));
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
 
       if (isSource) this.drawStart(cy, liquid);
