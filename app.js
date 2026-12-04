@@ -773,16 +773,6 @@
     return out;
   }
 
-  function arrowGlyph(cx, cy, dir, size) {
-    const s = size * 0.6;
-    let pts;
-    if (dir === "n") pts = (cx)+","+(cy-s)+" "+(cx-s*0.7)+","+(cy+s*0.4)+" "+(cx+s*0.7)+","+(cy+s*0.4);
-    else if (dir === "s") pts = (cx)+","+(cy+s)+" "+(cx-s*0.7)+","+(cy-s*0.4)+" "+(cx+s*0.7)+","+(cy-s*0.4);
-    else if (dir === "e") pts = (cx+s)+","+cy+" "+(cx-s*0.4)+","+(cy-s*0.7)+" "+(cx-s*0.4)+","+(cy+s*0.7);
-    else pts = (cx-s)+","+cy+" "+(cx+s*0.4)+","+(cy-s*0.7)+" "+(cx+s*0.4)+","+(cy+s*0.7);
-    return "<polygon points='" + pts + "' fill='rgba(255,255,255,0.85)'/>";
-  }
-
   const arrow = {
     boardEl: null,
     boardWrapEl: null,
@@ -829,7 +819,7 @@
         el.style.backgroundImage = encodeSvg(svg);
         el.style.backgroundSize = "100% 100%";
         el.style.backgroundRepeat = "no-repeat";
-        el.addEventListener("click", (e) => this.onTap(e));
+        el.addEventListener("click", (e) => this.onPieceAreaTap(e));
         this.boardEl.appendChild(el);
       }
     },
@@ -894,6 +884,18 @@
     });
     return { steps: maxK, exits: allOffAtMax };
   }
+
+  // A piece's element covers its whole bounding box, so an L-shaped piece's
+  // empty corner can sit over another piece. Resolve every tap by the cell
+  // under the finger instead, and send it to whichever piece owns that cell.
+  arrow.onPieceAreaTap = function (e) {
+    const rect = this.boardEl.getBoundingClientRect(), cp = this.cellPx();
+    const c = Math.floor((e.clientX - rect.left - 3) / cp), r = Math.floor((e.clientY - rect.top - 3) / cp);
+    const piece = this.state.pieces.find((p) => p.cells.some(([pr, pc]) => pr === r && pc === c));
+    if (!piece) return; // an empty corner of a piece's box: nothing there
+    const el = this.boardEl.querySelector('.arrow-piece[data-id="' + piece.id + '"]:not(.exiting)');
+    if (el) this.onTap({ currentTarget: el });
+  };
 
   arrow.onTap = function (e) {
     if (this.state.winLocked) return;
@@ -995,20 +997,15 @@
       const boardEl = document.getElementById("arrow-tutorial-board");
       boardEl.innerHTML = "";
       boardEl.style.setProperty("--acell", "40px");
-      boardEl.style.width = "200px";
-      boardEl.style.height = "200px";
+      boardEl.style.width = "206px";  // 5 cells x 40px + the 3px border on each side
+      boardEl.style.height = "206px";
       const cp = 40;
       for (const p of this.PIECES) {
         const { r0, c0, r1, c1 } = arrowPieceBounds(p.cells);
         const w = (c1 - c0 + 1) * cp, h = (r1 - r0 + 1) * cp;
         const color = arrowPieceColor(p);
         const vbW = (c1 - c0 + 1) * 100, vbH = (r1 - r0 + 1) * 100;
-        let svgInner = "";
-        for (const [cr, cc] of p.cells) {
-          svgInner += "<rect x='" + ((cc - c0) * 100 + 3) + "' y='" + ((cr - r0) * 100 + 3) + "' width='94' height='94' rx='8' fill='" + color + "'/>";
-        }
-        const hc = arrowHeadCell(p);
-        svgInner += arrowGlyph((hc[1] - c0) * 100 + 50, (hc[0] - r0) * 100 + 50, p.dir, 40);
+        const svgInner = arrowPieceSvg(p, c0, r0, color); // same look as the real board
 
         const el = document.createElement("div");
         el.className = "arrow-piece" + (p.isTarget ? " target-piece" : "");
