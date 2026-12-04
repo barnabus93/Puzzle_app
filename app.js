@@ -3235,13 +3235,35 @@
     },
 
     // --- Rendering ---
+    // Night-sky backdrop with soft glows, stars and side rails (cached per size).
     drawBackground() {
-      const ctx = this.ctx, w = this.pitchW, h = this.pitchH;
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#241a45");
-      grad.addColorStop(1, "#120c26");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      const ctx = this.ctx, w = this.pitchW, h = this.pitchH, key = w + "x" + h;
+      if (this._bgKey !== key || !this._bg) {
+        const c = makeHiDPI(document.createElement("canvas"));
+        c.width = w; c.height = h;
+        const g = c.getContext("2d");
+        const grad = g.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, "#2a1d55"); grad.addColorStop(1, "#120c26");
+        g.fillStyle = grad; g.fillRect(0, 0, w, h);
+        const glow = (x, y, r, col) => { const n = g.createRadialGradient(x, y, 0, x, y, r); n.addColorStop(0, col); n.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = n; g.fillRect(0, 0, w, h); };
+        glow(w * 0.2, h * 0.55, w * 0.6, "rgba(255,122,184,0.12)");
+        glow(w * 0.85, h * 0.25, w * 0.5, "rgba(58,199,214,0.12)");
+        let seed = 98765;
+        const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+        for (let i = 0; i < 70; i++) {
+          g.fillStyle = "rgba(255,255,255," + (0.25 + rnd() * 0.5) + ")";
+          const sz = rnd() < 0.15 ? 2 : 1;
+          g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), sz, sz);
+        }
+        // side rails
+        for (const x of [0, w - 4]) {
+          const rg = g.createLinearGradient(x, 0, x + 4, 0);
+          rg.addColorStop(0, "rgba(255,255,255,0.18)"); rg.addColorStop(1, "rgba(255,255,255,0.04)");
+          g.fillStyle = rg; g.fillRect(x, 0, 4, h);
+        }
+        this._bg = c; this._bgKey = key;
+      }
+      ctx.drawImage(this._bg, 0, 0, w, h);
     },
 
     drawDangerLine() {
@@ -3280,16 +3302,26 @@
       }
     },
 
+    // A launcher: a domed base, a glowing ring around the loaded bubble, and
+    // a small socket holding the next one.
     drawShooter() {
-      const ctx = this.ctx, r = this.cellR;
-      ctx.fillStyle = "#333";
-      ctx.beginPath();
-      ctx.moveTo(this.shooterX - r * 0.9, this.shooterY + r * 0.8);
-      ctx.lineTo(this.shooterX + r * 0.9, this.shooterY + r * 0.8);
-      ctx.lineTo(this.shooterX, this.shooterY - r * 0.5);
-      ctx.closePath(); ctx.fill();
-      if (this.state.current) this.drawBubble(this.shooterX, this.shooterY, r - 1, this.state.current.color);
-      if (this.state.next) this.drawBubble(this.shooterX + r * 2.4, this.shooterY, r * 0.6, this.state.next.color);
+      const ctx = this.ctx, r = this.cellR, x = this.shooterX, y = this.shooterY;
+      const base = ctx.createLinearGradient(0, y - r, 0, y + r * 1.6);
+      base.addColorStop(0, "#5a4f86"); base.addColorStop(1, "#2a2346");
+      ctx.fillStyle = base;
+      ctx.beginPath(); ctx.ellipse(x, y + r * 1.25, r * 2.1, r * 0.75, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y + r * 1.25, r * 2.1, r * 0.75, 0, Math.PI, 0); ctx.stroke();
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 300);
+      ctx.strokeStyle = "rgba(127,232,255," + (0.35 + 0.35 * pulse) + ")"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke();
+      if (this.state.current) this.drawBubble(x, y, r - 1, this.state.current.color);
+      const nx = x + r * 2.6, ny = y + r * 0.35;
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.arc(nx, ny, r * 0.78, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+      if (this.state.next) this.drawBubble(nx, ny, r * 0.6, this.state.next.color);
+      ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = "bold " + Math.max(8, Math.round(r * 0.42)) + "px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("NEXT", nx, ny - r * 0.85);
     },
 
     // Finds the smallest positive `t` (distance along the ray from
@@ -6020,14 +6052,16 @@
       for (const l of layers) y += Math.sin(x * l.k + l.phase) * l.a;
       ground[x] = y;
     }
-    // One midpoint-displacement pass for roughness.
-    const disp = amp * 0.35;
-    (function md(lo, hi, d) {
-      if (hi - lo < 8) return;
-      const mid = (lo + hi) >> 1;
-      ground[mid] = (ground[lo] + ground[hi]) / 2 + (rand() * 2 - 1) * d;
-      md(lo, mid, d * 0.55); md(mid, hi, d * 0.55);
-    })(0, W - 1, disp);
+    // Roughness: random bumps at a few scales, each smoothly interpolated
+    // across the columns (so the surface is lumpy, never spiky).
+    for (const [step, d] of [[64, amp * 0.18], [24, amp * 0.07]]) {
+      const pts = [];
+      for (let i = 0; i <= Math.ceil(W / step) + 1; i++) pts.push((rand() * 2 - 1) * d);
+      for (let x = 0; x < W; x++) {
+        const f = x / step, i = Math.floor(f), t = f - i, e = t * t * (3 - 2 * t);
+        ground[x] += pts[i] * (1 - e) + pts[i + 1] * e;
+      }
+    }
     // Smooth, then clamp.
     for (let pass = 0; pass < 2; pass++) {
       const copy = ground.slice();
@@ -6047,6 +6081,13 @@
     for (let x = lo; x <= hi; x++) { sum += ground[x]; n++; }
     const level = sum / n;
     for (let x = lo; x <= hi; x++) ground[x] = level;
+    // ease the pad into the surrounding ground instead of leaving a step
+    const ramp = half * 2;
+    for (let k = 1; k <= ramp; k++) {
+      const e = k / (ramp + 1), w = 1 - e * e * (3 - 2 * e);
+      if (lo - k >= 0) ground[lo - k] = level * w + ground[lo - k] * (1 - w);
+      if (hi + k < W) ground[hi + k] = level * w + ground[hi + k] * (1 - w);
+    }
   }
 
   // Dig a crater: raise ground[x] (increase y) by the circular chord. Only ever
@@ -6466,6 +6507,19 @@
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#2d6ab0"); g.addColorStop(0.7, "#8fc4e8"); g.addColorStop(1, "#cfe7f3");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // distant hills (two hazy layers) and a few drifting clouds
+      const t = performance.now() / 1000;
+      for (const [k, col, amp, base] of [[0, "rgba(120,160,200,0.55)", 0.07, 0.52], [1, "rgba(95,140,170,0.55)", 0.05, 0.6]]) {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 8) ctx.lineTo(x, H * (base - amp * (Math.sin(x / W * 5.1 + k * 2) * 0.6 + Math.sin(x / W * 11.3 + k) * 0.4)));
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for (let i = 0; i < 4; i++) {
+        const cw = H * (0.07 + (i % 2) * 0.03), cx = ((i * 0.29 + t * 0.006 * (1 + i * 0.3)) % 1.2) * W - cw, cy = H * (0.27 + (i % 3) * 0.05);
+        for (const [dx, dy, r] of [[0, 0, 0.55], [0.55, -0.2, 0.7], [1.15, 0, 0.5]]) { ctx.beginPath(); ctx.arc(cx + dx * cw, cy + dy * cw, r * cw, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillRect(cx, cy, cw * 1.15, cw * 0.45);
+      }
       ctx.save();
       const sx = W * 0.16, sy = H * 0.2, sr = H * 0.07;
       const gg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 3);
@@ -6481,10 +6535,25 @@
       for (let x = 0; x < W; x++) ctx.lineTo(x, g[x]);
       ctx.lineTo(W, H); ctx.closePath();
       const grad = ctx.createLinearGradient(0, H * 0.3, 0, H);
-      grad.addColorStop(0, "#5fa83b"); grad.addColorStop(0.12, "#3f7d2a"); grad.addColorStop(0.3, "#6b4a2a"); grad.addColorStop(1, "#3b2817");
+      grad.addColorStop(0, "#8a5e34"); grad.addColorStop(0.45, "#6b4a2a"); grad.addColorStop(1, "#3b2817");
       ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = "#7fce52"; ctx.lineWidth = Math.max(2, H * 0.01);
-      ctx.beginPath(); ctx.moveTo(0, g[0]); for (let x = 1; x < W; x++) ctx.lineTo(x, g[x]); ctx.stroke();
+      // soil layers following the surface, then a thick grass band with a light edge
+      ctx.save(); ctx.clip();
+      const band = (off, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, g[0] + off); for (let x = 4; x < W; x += 4) ctx.lineTo(x, g[x] + off); ctx.stroke(); };
+      band(H * 0.11, "rgba(60,38,20,0.45)", H * 0.012);
+      band(H * 0.2, "rgba(60,38,20,0.35)", H * 0.02);
+      band(H * 0.32, "rgba(40,25,12,0.35)", H * 0.03);
+      ctx.fillStyle = "rgba(255,230,190,0.18)";
+      let seed = 1234567;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      for (let i = 0; i < W / 18; i++) { // scattered pebbles
+        const x = Math.floor(rnd() * W), y = g[x] + H * (0.05 + rnd() * 0.32);
+        ctx.beginPath(); ctx.ellipse(x, y, H * (0.005 + rnd() * 0.006), H * 0.004, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      band(H * 0.012, "#3f8a2a", Math.max(4, H * 0.03));
+      band(0, "#7fce52", Math.max(2, H * 0.012));
+      band(-H * 0.003, "rgba(210,255,170,0.7)", Math.max(1, H * 0.004));
     },
 
     drawTank(ctx, t, idx) {
@@ -6493,21 +6562,39 @@
       const faded = t.hp <= 0;
       ctx.save();
       if (faded) ctx.globalAlpha = 0.35;
-      // treads
-      ctx.fillStyle = col.dark;
-      ctx.beginPath(); ctx.roundRect(x - r, y + r * 0.35, r * 2, r * 0.8, r * 0.3); ctx.fill();
-      // hull
-      ctx.fillStyle = col.body;
-      ctx.beginPath(); ctx.roundRect(x - r * 0.85, y - r * 0.1, r * 1.7, r * 0.7, r * 0.2); ctx.fill();
-      // turret
-      ctx.beginPath(); ctx.arc(x, y, r * 0.55, Math.PI, 0); ctx.fill();
-      // barrel
+      // shadow
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(x, y + r * 1.15, r * 1.15, r * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+      // barrel (behind the turret) with a muzzle tip
       const live = (idx === s.active && s.phase === "aiming");
       const ang = t.angle * Math.PI / 180;
-      const bl = r * 1.7;
-      ctx.strokeStyle = col.dark; ctx.lineWidth = r * 0.35; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x, y - r * 0.2);
-      ctx.lineTo(x + Math.cos(ang) * bl, y - r * 0.2 - Math.sin(ang) * bl); ctx.stroke();
+      const bl = r * 1.75, bx = x + Math.cos(ang) * bl, by = y - r * 0.2 - Math.sin(ang) * bl;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = shadeHex(col.dark, 0.8); ctx.lineWidth = r * 0.38;
+      ctx.beginPath(); ctx.moveTo(x, y - r * 0.2); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = shadeHex(col.body, 0.9); ctx.lineWidth = r * 0.16;
+      ctx.beginPath(); ctx.moveTo(x, y - r * 0.25); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.fillStyle = "#2a2d35"; ctx.beginPath(); ctx.arc(bx, by, r * 0.24, 0, Math.PI * 2); ctx.fill();
+      // treads with road wheels
+      ctx.fillStyle = "#2a2d35";
+      ctx.beginPath(); ctx.roundRect(x - r * 1.05, y + r * 0.35, r * 2.1, r * 0.8, r * 0.4); ctx.fill();
+      ctx.fillStyle = "#555a66";
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(x + k * r * 0.42, y + r * 0.75, r * 0.2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "#8a8f9c";
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(x + k * r * 0.42, y + r * 0.75, r * 0.08, 0, Math.PI * 2); ctx.fill(); }
+      // hull with a light top edge
+      const hg = ctx.createLinearGradient(0, y - r * 0.1, 0, y + r * 0.6);
+      hg.addColorStop(0, shadeHex(col.body, 1.25)); hg.addColorStop(1, shadeHex(col.body, 0.8));
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.95, y + r * 0.45); ctx.lineTo(x - r * 0.75, y - r * 0.1); ctx.lineTo(x + r * 0.75, y - r * 0.1); ctx.lineTo(x + r * 0.95, y + r * 0.45); ctx.closePath(); ctx.fill();
+      // turret dome with a hatch
+      const tg = ctx.createRadialGradient(x - r * 0.2, y - r * 0.35, r * 0.05, x, y, r * 0.6);
+      tg.addColorStop(0, shadeHex(col.body, 1.35)); tg.addColorStop(1, shadeHex(col.body, 0.85));
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(x, y, r * 0.58, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col.dark; ctx.beginPath(); ctx.ellipse(x - r * 0.12, y - r * 0.42, r * 0.2, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+      // little antenna flag
+      ctx.strokeStyle = "#2a2d35"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x + r * 0.35, y - r * 0.3); ctx.lineTo(x + r * 0.35, y - r * 1.25); ctx.stroke();
+      ctx.fillStyle = col.body; ctx.beginPath(); ctx.moveTo(x + r * 0.35, y - r * 1.25); ctx.lineTo(x + r * 0.8, y - r * 1.1); ctx.lineTo(x + r * 0.35, y - r * 0.95); ctx.closePath(); ctx.fill();
       ctx.restore();
       if (live) { // highlight whose turn
         ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
