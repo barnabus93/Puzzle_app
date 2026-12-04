@@ -6514,13 +6514,13 @@
   // ================================================================
   const RL = window.RacerLogic;
   const racerStore = makeStore("racer");
-  const RACER_TRACK_VALID = { simple: 1, moderate: 1, difficult: 1 };
+  const RACER_TRACK_VALID = { meadow: 1, woods: 1, frosty: 1, canyon: 1 };
   const RACER_CAR_VALID = { scooter: 1, coupe: 1, rocket: 1 };
-  const RACER_TRACK_LABEL = { simple: "Easy", moderate: "Medium", difficult: "Hard" };
   const RACER_THEMES = {
     meadow: { grass: ["#63c95a", "#59be51"], tuft: "#3f9e3e", road: "#5b606c", roadDark: "#4b4f5a", curb: ["#ff4d5e", "#ffffff"], line: "rgba(255,255,255,0.85)" },
     forest: { grass: ["#4f9b47", "#47903f"], tuft: "#e0802e", road: "#57525d", roadDark: "#47434d", curb: ["#ffb02e", "#ffffff"], line: "rgba(255,255,255,0.8)" },
     canyon: { grass: ["#ebb877", "#e3ac67"], tuft: "#c7823f", road: "#6b5e59", roadDark: "#5a4e49", curb: ["#ff6a3d", "#fff1d6"], line: "rgba(255,247,230,0.85)" },
+    frosty: { grass: ["#eef5fc", "#e1ecf8"], tuft: "#a9c6e6", road: "#5f6778", roadDark: "#4e5566", curb: ["#3aa8ff", "#ffffff"], line: "rgba(255,255,255,0.9)" },
   };
   const MEDAL_ICON = { gold: "\u{1F947}", silver: "\u{1F948}", bronze: "\u{1F949}" };
   const MEDAL_NAME = { gold: "Gold!", silver: "Silver!", bronze: "Bronze!" };
@@ -6601,6 +6601,12 @@
   // Obstacles drawn at their ground center (x, y): tops show above their front faces.
   function drawRacerObstacle(ctx, type, x, y, s) {
     const o = RL.OBST[type], w = o.w * s, D = o.dep * s * 0.8, H = o.h * s * 0.9;
+    if (type === "ice") {
+      ctx.fillStyle = "rgba(170,225,255,0.75)"; ell(ctx, x, y, w * 0.55, D * 0.6); ctx.fill();
+      ctx.fillStyle = "rgba(120,195,245,0.6)"; ell(ctx, x + w * 0.22, y + D * 0.12, w * 0.24, D * 0.3); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x - w * 0.25, y - D * 0.2, w * 0.18, 1.5 * s); ctx.fillRect(x + w * 0.02, y + D * 0.05, w * 0.12, 1.5 * s);
+      return;
+    }
     if (type === "oil") {
       ctx.fillStyle = "#1c1b26"; ell(ctx, x, y, w * 0.55, D * 0.6); ctx.fill();
       ctx.fillStyle = "#1c1b26"; ell(ctx, x + w * 0.3, y + D * 0.2, w * 0.25, D * 0.35); ctx.fill();
@@ -6643,6 +6649,15 @@
       ctx.fillStyle = "#9a6438"; rrect(ctx, x - w / 2, y - H, w, H * 0.45, H / 3); ctx.fill();
       ctx.fillStyle = "#e0b07a"; ell(ctx, x + w / 2 - H * 0.3, y - H / 2, H * 0.32, H / 2); ctx.fill();
       ctx.strokeStyle = "#b07a48"; ctx.lineWidth = 1 * s; ell(ctx, x + w / 2 - H * 0.3, y - H / 2, H * 0.16, H * 0.25); ctx.stroke();
+    } else if (type === "snowman") {
+      ctx.fillStyle = "#dfe9f5"; ell(ctx, x, y - H * 0.25, w * 0.5, H * 0.27); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ell(ctx, x - w * 0.06, y - H * 0.29, w * 0.4, H * 0.22); ctx.fill();
+      ctx.fillStyle = "#dfe9f5"; ell(ctx, x, y - H * 0.68, w * 0.34, H * 0.19); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ell(ctx, x - w * 0.05, y - H * 0.7, w * 0.26, H * 0.15); ctx.fill();
+      ctx.fillStyle = "#2b2d33"; rrect(ctx, x - w * 0.26, y - H * 0.98, w * 0.52, H * 0.16, 2 * s); ctx.fill(); ctx.fillRect(x - w * 0.36, y - H * 0.84, w * 0.72, H * 0.05);
+      ctx.fillStyle = "#ff8a1f"; ctx.beginPath(); ctx.moveTo(x, y - H * 0.7); ctx.lineTo(x + w * 0.32, y - H * 0.66); ctx.lineTo(x, y - H * 0.63); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#e23b4f"; ctx.fillRect(x - w * 0.3, y - H * 0.53, w * 0.6, H * 0.07);
+      ctx.fillStyle = "#2b2d33"; ell(ctx, x - w * 0.1, y - H * 0.76, 1.2 * s, 1.2 * s); ctx.fill(); ell(ctx, x + w * 0.08, y - H * 0.76, 1.2 * s, 1.2 * s); ctx.fill();
     } else if (type === "cactus") {
       ctx.fillStyle = "#2f8f3d"; rrect(ctx, x - w * 0.2, y - H, w * 0.4, H, w * 0.2); ctx.fill();
       ctx.fillStyle = "#3fae4a"; rrect(ctx, x - w * 0.2, y - H, w * 0.24, H, w * 0.12); ctx.fill();
@@ -6684,6 +6699,19 @@
       drawRacerObstacle(ctx, "cactus", x, y, s * 1.4);
     } else if (kind === "boulder") {
       drawRacerObstacle(ctx, "rock", x, y, s * 1.3);
+    } else if (kind === "snowpine") {
+      drawRacerScenery(ctx, "pine", x, y, s);
+      ctx.fillStyle = "#ffffff";
+      for (let k = 0; k < 3; k++) {
+        const yy = y - 8 * s - k * 11 * s, hw = (15 - k * 4) * s;
+        ctx.beginPath(); ctx.moveTo(x - hw * 0.45, yy - 10 * s); ctx.lineTo(x + hw * 0.45, yy - 10 * s); ctx.lineTo(x, yy - 18 * s); ctx.closePath(); ctx.fill();
+      }
+    } else if (kind === "snowmanS") {
+      drawRacerObstacle(ctx, "snowman", x, y, s * 1.3);
+    } else if (kind === "iceRock") {
+      shadow(ctx, x + 4 * s, y + 1 * s, 16 * s, 5 * s);
+      ctx.fillStyle = "#8fa6c2"; ctx.beginPath(); ctx.moveTo(x - 16 * s, y); ctx.lineTo(x - 10 * s, y - 16 * s); ctx.lineTo(x + 4 * s, y - 20 * s); ctx.lineTo(x + 16 * s, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(x - 11 * s, y - 13 * s); ctx.lineTo(x - 10 * s, y - 16 * s); ctx.lineTo(x + 4 * s, y - 20 * s); ctx.lineTo(x + 9 * s, y - 12 * s); ctx.closePath(); ctx.fill();
     } else if (kind === "mesa") {
       const w = 46 * s, D = 22 * s, H = 52 * s;
       shadow(ctx, x + 10 * s, y + 4 * s, w * 0.6, D * 0.5);
@@ -6697,10 +6725,10 @@
     canvas: null, ctx: null, cssW: 1, cssH: 1, dpr: 1, s: 1,
     animId: null, last: 0, acc: 0,
     state: {
-      phase: "config", carKey: "coupe", trackKey: "simple",
+      phase: "config", carKey: "coupe", trackKey: "meadow",
       game: null, car: null, time: 0, countdown: 0, goT: 0, animT: 0, camX: 0,
       targetRel: 0, keys: { l: false, r: false }, drag: null,
-      fx: [], shake: 0, doneT: 0, result: null,
+      fx: [], shake: 0, doneT: 0, result: null, lapStart: 0, lapTimes: [],
     },
 
     initCanvas() {
@@ -6730,7 +6758,7 @@
       st.game = RL.generate(st.trackKey);
       st.car = RL.newCar(st.game, st.carKey);
       st.time = 0; st.countdown = 3; st.goT = 0; st.phase = "countdown";
-      st.fx = []; st.shake = 0; st.doneT = 0; st.result = null;
+      st.fx = []; st.shake = 0; st.doneT = 0; st.result = null; st.lapStart = 0; st.lapTimes = [];
       st.targetRel = 0; st.drag = null; st.keys.l = st.keys.r = false;
       st.camX = RL.roadCenter(st.game.track, 0);
       hideModal(document.getElementById("racer-result-modal"));
@@ -6761,7 +6789,7 @@
       if (st.shake > 0) st.shake = Math.max(0, st.shake - dt);
       for (const f of st.fx) f.t += dt;
       st.fx = st.fx.filter((f) => f.t < f.life);
-      for (const o of game.obstacles) if (o.hit) o.flyT = (o.flyT || 0) + dt;
+      for (const o of game.obstacles) if (o.hitLap >= 0) o.flyT = (o.flyT || 0) + dt;
       if (st.phase === "countdown") {
         st.countdown -= dt;
         if (st.countdown <= 0) { st.phase = "race"; st.goT = 0.9; }
@@ -6789,9 +6817,14 @@
       const st = this.state, car = st.car;
       const at = { x: car.x, d: car.d };
       if (e.type === "crash") { st.shake = 0.35; st.fx.push({ kind: "stars", ...at, t: 0, life: 0.8 }); st.fx.push({ kind: "text", text: "BUMP!", color: "#ffffff", ...at, t: 0, life: 0.8 }); }
-      else if (e.type === "coin") st.fx.push({ kind: "sparkle", x: RL.roadCenter(st.game.track, e.c.d) + e.c.rel, d: e.c.d, t: 0, life: 0.45 });
+      else if (e.type === "coin") st.fx.push({ kind: "sparkle", x: RL.roadCenter(st.game.track, e.c.d) + e.c.rel, d: RL.lapOf(st.game.track, car.d) * st.game.loop + e.c.d, t: 0, life: 0.45 });
       else if (e.type === "boost") st.fx.push({ kind: "text", text: "BOOST!", color: "#ffe066", ...at, t: 0, life: 0.9 });
       else if (e.type === "oil") st.fx.push({ kind: "text", text: "SLIP!", color: "#c9b6ff", ...at, t: 0, life: 0.8 });
+      else if (e.type === "lap") {
+        st.lapTimes.push(st.time - st.lapStart); st.lapStart = st.time;
+        const last = e.lap === st.game.laps - 1;
+        st.fx.push({ kind: "text", text: last ? "FINAL LAP!" : "LAP " + (e.lap + 1) + "!", color: last ? "#ff7ab8" : "#7fe8ff", ...at, t: 0, life: 1.4, big: true });
+      }
       else if (e.type === "finish") this.finish();
     },
 
@@ -6800,8 +6833,9 @@
       const ms = Math.round(st.time * 1000), prev = racerStore.getInt(key, 0);
       const isBest = !prev || ms < prev;
       if (isBest) racerStore.setInt(key, ms);
+      st.lapTimes.push(st.time - st.lapStart);
       st.result = { time: st.time, medal: RL.medalFor(st.trackKey, st.carKey, st.time), best: (isBest ? ms : prev) / 1000, isBest,
-        coins: st.car.coins, coinTotal: st.game.coins.length, crashes: st.car.crashes, shown: false };
+        coins: st.car.coins, coinTotal: st.game.coins.length * st.game.laps, crashes: st.car.crashes, laps: st.lapTimes.slice(), shown: false };
       st.phase = "done";
       st.fx.push({ kind: "text", text: "FINISH!", color: "#ffe066", x: st.car.x, d: st.car.d, t: 0, life: 1.3, big: true });
     },
@@ -6818,6 +6852,9 @@
       document.getElementById("racer-result-note").textContent = r.medal === "gold"
         ? (r.crashes === 0 ? "A perfect run — no bumps!" : "Gold medal speed!")
         : "Gold time: " + racerFmt(par * 1.06 + 0.4) + ". Dodge everything to get there!";
+      const fastest = Math.min(...r.laps);
+      document.getElementById("racer-result-laps").innerHTML = r.laps.map((t, i) =>
+        '<span class="' + (t === fastest && r.laps.length > 1 ? "racer-lap-best" : "") + '">Lap ' + (i + 1) + " " + racerFmt(t) + "</span>").join("");
       showModal(document.getElementById("racer-result-modal"));
     },
 
@@ -6882,45 +6919,67 @@
         const c = toX(RL.roadCenter(track, d0)), sq = RL.ROAD_W / 20 * s;
         for (let r = 0; r < 2; r++) for (let i = 0; i < 20; i++) { ctx.fillStyle = ((i + r) & 1) ? "#16161c" : "#ffffff"; ctx.fillRect(c - half + i * sq, y0 - (r + 1) * sq * 0.8, sq + 0.5, sq * 0.8 + 0.5); }
       };
-      checker(0); checker(game.length);
+      for (let k = 0; k <= game.laps; k++) checker(k * game.loop);
 
       const dMin = car.d - (H - baseY) / s - 80, dMax = car.d + baseY / s + 140;
-      // flat things first: oil, boost pads
-      for (const o of game.obstacles) {
-        if (o.d < dMin || o.d > dMax || o.type !== "oil") continue;
-        drawRacerObstacle(ctx, "oil", toX(RL.roadCenter(track, o.d) + o.rel), toY(o.d), s);
-      }
-      for (const b of game.boosts) {
-        if (b.d < dMin || b.d > dMax) continue;
-        const x = toX(RL.roadCenter(track, b.d) + b.rel), y = toY(b.d), w = 30 * s, h = 24 * s;
-        ctx.fillStyle = b.used ? "#2b5aa8" : "#2f7bff"; rrect(ctx, x - w / 2, y - h / 2, w, h, 5 * s); ctx.fill();
-        const sh = (st.animT * 2) % 1;
-        for (let k = 0; k < 3; k++) {
-          const yy = y + h / 2 - ((k / 3 + sh) % 1) * h;
-          ctx.strokeStyle = b.used ? "#7a9ad6" : "#ffe066"; ctx.lineWidth = 3 * s; ctx.lineJoin = "round";
-          ctx.beginPath(); ctx.moveTo(x - w * 0.3, yy + 4 * s); ctx.lineTo(x, yy - 3 * s); ctx.lineTo(x + w * 0.3, yy + 4 * s); ctx.stroke();
+      // Obstacles, pickups and scenery are stored for one lap; draw a copy for
+      // every lap that's on screen (pickups/obstacles only on real race laps).
+      const lapCopies = (lo, hi, raceOnly) => {
+        const out = [];
+        for (let k = Math.floor(lo / game.loop); k <= Math.floor(hi / game.loop); k++) if (!raceOnly || (k >= 0 && k < game.laps)) out.push(k);
+        return out;
+      };
+      const raceLaps = lapCopies(dMin, dMax, true);
+      // flat things first: oil/ice, boost pads
+      for (const k of raceLaps) {
+        const base = k * game.loop;
+        for (const o of game.obstacles) {
+          const ad = base + o.d;
+          if (ad < dMin || ad > dMax || !RL.OBST[o.type].slick) continue;
+          drawRacerObstacle(ctx, o.type, toX(RL.roadCenter(track, ad) + o.rel), toY(ad), s);
+        }
+        for (const b of game.boosts) {
+          const ad = base + b.d;
+          if (ad < dMin || ad > dMax) continue;
+          const used = b.usedMask & (1 << k);
+          const x = toX(RL.roadCenter(track, ad) + b.rel), y = toY(ad), w = 30 * s, h = 24 * s;
+          ctx.fillStyle = used ? "#2b5aa8" : "#2f7bff"; rrect(ctx, x - w / 2, y - h / 2, w, h, 5 * s); ctx.fill();
+          const sh = (st.animT * 2) % 1;
+          for (let j = 0; j < 3; j++) {
+            const yy = y + h / 2 - ((j / 3 + sh) % 1) * h;
+            ctx.strokeStyle = used ? "#7a9ad6" : "#ffe066"; ctx.lineWidth = 3 * s; ctx.lineJoin = "round";
+            ctx.beginPath(); ctx.moveTo(x - w * 0.3, yy + 4 * s); ctx.lineTo(x, yy - 3 * s); ctx.lineTo(x + w * 0.3, yy + 4 * s); ctx.stroke();
+          }
         }
       }
 
       // upright things, far to near
       const items = [];
-      for (const sc of game.scenery) if (sc.d > dMin - 40 && sc.d < dMax + 60) items.push({ d: sc.d, f: () => drawRacerScenery(ctx, sc.kind, toX(RL.roadCenter(track, sc.d) + sc.rel), toY(sc.d), s * sc.s) });
-      for (const o of game.obstacles) {
-        if (o.d < dMin || o.d > dMax || o.type === "oil") continue;
-        if (o.hit && (o.flyT || 0) > 0.7) continue;
-        items.push({ d: o.d, f: () => {
-          const x = toX(RL.roadCenter(track, o.d) + o.rel), y = toY(o.d);
-          if (!o.hit) { drawRacerObstacle(ctx, o.type, x, y, s); return; }
+      for (const k of lapCopies(dMin - 40, dMax + 60, false)) {
+        for (const sc of game.scenery) {
+          const ad = k * game.loop + sc.d;
+          if (ad > dMin - 40 && ad < dMax + 60) items.push({ d: ad, f: () => drawRacerScenery(ctx, sc.kind, toX(RL.roadCenter(track, ad) + sc.rel), toY(ad), s * sc.s) });
+        }
+      }
+      for (const k of raceLaps) for (const o of game.obstacles) {
+        const ad = k * game.loop + o.d;
+        if (ad < dMin || ad > dMax || RL.OBST[o.type].slick) continue;
+        const hit = o.hitLap === k;
+        if (hit && (o.flyT || 0) > 0.7) continue;
+        items.push({ d: ad, f: () => {
+          const x = toX(RL.roadCenter(track, ad) + o.rel), y = toY(ad);
+          if (!hit) { drawRacerObstacle(ctx, o.type, x, y, s); return; }
           const t = o.flyT || 0; // knocked aside: tumble off and fade
           ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t / 0.7);
           ctx.translate(x + o.hitDir * t * 160 * s, y - (90 * t - 140 * t * t) * s); ctx.rotate(o.hitDir * t * 9);
           drawRacerObstacle(ctx, o.type, 0, 0, s); ctx.restore();
         } });
       }
-      for (const c of game.coins) {
-        if (c.got || c.d < dMin || c.d > dMax) continue;
-        items.push({ d: c.d, f: () => {
-          const x = toX(RL.roadCenter(track, c.d) + c.rel), y = toY(c.d);
+      for (const k of raceLaps) for (const c of game.coins) {
+        const ad = k * game.loop + c.d;
+        if ((c.gotMask & (1 << k)) || ad < dMin || ad > dMax) continue;
+        items.push({ d: ad, f: () => {
+          const x = toX(RL.roadCenter(track, ad) + c.rel), y = toY(ad);
           const bob = Math.sin(st.animT * 5 + c.d) * 2 * s, sq = Math.abs(Math.cos(st.animT * 3 + c.d * 0.01));
           shadow(ctx, x + 2 * s, y + 1 * s, 6 * s, 2.5 * s);
           ctx.fillStyle = "#e0a400"; ell(ctx, x, y - 12 * s + bob, 7 * s * (0.35 + 0.65 * sq), 7 * s); ctx.fill();
@@ -6957,6 +7016,7 @@
         } });
       };
       gantry(34, "START", true);
+      for (let k = 1; k < game.laps; k++) gantry(k * game.loop, k === game.laps - 1 ? "FINAL LAP" : "LAP " + (k + 1), false);
       gantry(game.length, "FINISH", false);
 
       // the player's car
@@ -7013,12 +7073,18 @@
       ctx.fillStyle = "#ffd23f"; ell(ctx, W - pad - 52, pad + bh / 2, 7, 7); ctx.fill();
       ctx.fillStyle = "#e0a400"; ell(ctx, W - pad - 52, pad + bh / 2, 4, 4); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.fillText(String(car.coins), W - pad - 40, pad + bh / 2);
-      // progress bar: where you are between start and finish
-      const x0 = pad + 104, x1 = W - pad - 70;
+      // lap counter, then a progress bar for the whole race (ticks at each lap)
+      const game = st.game, lapNow = Math.min(game.laps, RL.lapOf(game.track, car.d) + 1);
+      const lapX = pad + 12 + ctx.measureText("0:00.0").width + 14, lapTxt = "LAP " + lapNow + "/" + game.laps;
+      ctx.font = `bold 11px ${this.font}`; ctx.fillStyle = "#7fe8ff"; ctx.textAlign = "left";
+      ctx.fillText(lapTxt, lapX, pad + bh / 2);
+      const x0 = lapX + ctx.measureText(lapTxt).width + 14, x1 = W - pad - 70;
       if (x1 - x0 > 40) {
         const y = pad + bh / 2, p = RL.clamp(car.d / st.game.length, 0, 1);
         ctx.fillStyle = "rgba(255,255,255,0.18)"; rrect(ctx, x0, y - 4, x1 - x0, 8, 4); ctx.fill();
         ctx.fillStyle = "#39e36b"; rrect(ctx, x0, y - 4, Math.max(8, (x1 - x0) * p), 8, 4); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        for (let k = 1; k < game.laps; k++) ctx.fillRect(x0 + (x1 - x0) * k / game.laps - 1, y - 6, 2, 12);
         for (let i = 0; i < 4; i++) { ctx.fillStyle = (i & 1) ? "#16161c" : "#ffffff"; ctx.fillRect(x1 - 2 + (i % 2) * 5, y - 8 + Math.floor(i / 2) * 5, 5, 5); }
         ctx.fillStyle = RL.CARS[car.key].body; ell(ctx, x0 + (x1 - x0) * p, y, 6, 6); ctx.fill();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ell(ctx, x0 + (x1 - x0) * p, y, 6, 6); ctx.stroke();
@@ -7071,7 +7137,7 @@
       racer.initCanvas();
       racer.font = (getComputedStyle(document.documentElement).getPropertyValue("--pixel-font") || "monospace").trim();
       racer.state.carKey = racerStore.getString("car", "coupe", RACER_CAR_VALID);
-      racer.state.trackKey = racerStore.getString("track", "simple", RACER_TRACK_VALID);
+      racer.state.trackKey = racerStore.getString("track", "meadow", RACER_TRACK_VALID);
       if (!this._wired) {
         this._wired = true;
         document.querySelectorAll("#racer-cars .racer-car-btn").forEach((b) => b.addEventListener("click", () => {

@@ -1611,7 +1611,15 @@ a.game-tile { text-decoration: none; }
 .racer-field-label {
   font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; text-align: center;
 }
-.racer-car-grid, .racer-track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.racer-car-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.racer-track-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+.racer-track-map { width: 52px; height: 36px; }
+.racer-track-map path { fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3; stroke-linejoin: round; }
+.racer-map-dot { fill: #ffd23f; }
+.racer-track-btn.selected .racer-track-map path { stroke: #ffd23f; }
+.racer-result-laps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 10px; }
+.racer-result-laps span { font-size: 0.75rem; padding: 4px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+.racer-result-laps .racer-lap-best { color: #39e36b; background: rgba(57, 227, 107, 0.12); }
 .racer-car-btn, .racer-track-btn {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 10px 6px 12px; border-radius: 14px; cursor: pointer; touch-action: manipulation;
@@ -1628,12 +1636,14 @@ a.game-tile { text-decoration: none; }
 .racer-dots { color: #ffd23f; letter-spacing: 1px; }
 .racer-dots i { color: rgba(255, 255, 255, 0.18); font-style: normal; }
 .racer-car-best { font-size: 0.7rem; color: var(--muted); min-height: 1.1em; }
-.racer-track-btn { padding: 14px 6px; min-height: 64px; justify-content: center; }
+.racer-track-btn { padding: 10px 6px 12px; min-height: 64px; justify-content: center; gap: 4px; }
 .racer-track-name { font-size: 0.78rem; font-weight: 700; text-align: center; }
 .racer-track-sub { font-size: 0.68rem; color: var(--muted); }
 .racer-track-btn.track-meadow { background: linear-gradient(160deg, rgba(99, 201, 90, 0.28), rgba(255, 255, 255, 0.04)); }
 .racer-track-btn.track-forest { background: linear-gradient(160deg, rgba(224, 128, 46, 0.3), rgba(255, 255, 255, 0.04)); }
 .racer-track-btn.track-canyon { background: linear-gradient(160deg, rgba(235, 184, 119, 0.32), rgba(255, 255, 255, 0.04)); }
+.racer-track-btn.track-woods { background: linear-gradient(160deg, rgba(224, 128, 46, 0.3), rgba(255, 255, 255, 0.04)); }
+.racer-track-btn.track-frosty { background: linear-gradient(160deg, rgba(150, 205, 255, 0.32), rgba(255, 255, 255, 0.04)); }
 .racer-best-line { margin: 0; font-size: 0.8rem; color: var(--muted); text-align: center; min-height: 1.2em; }
 .racer-start-btn { width: 100%; max-width: 320px; font-size: 1.05rem; padding: 14px; }
 .racer-canvas-wrap { flex: 1 1 auto; min-height: 0; width: 100%; position: relative; overflow: hidden; background: #63c95a; touch-action: none; }
