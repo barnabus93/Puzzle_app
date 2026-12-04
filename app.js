@@ -4710,8 +4710,7 @@
     drawBackground() {
       const ctx = this.ctx, w = this.fieldW, h = this.fieldH, fy = this.floorY;
       const key = w + "x" + h;
-      if (this._bgKey !== key) {
-        this._bgKey = key;
+      if (this._bgKey !== key || !this._bg) {
         const c = makeHiDPI(document.createElement("canvas"));
         c.width = w; c.height = h;
         const g = c.getContext("2d");
@@ -4725,7 +4724,7 @@
         g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ROBO ARENA", w / 2, h * 0.15);
         // crowd: rows of silhouettes with a few phone-light sparkles
         for (let row = 0; row < 3; row++) {
-          const ry = fy - h * 0.06 - row * h * 0.075, r = h * 0.03 - row * 2;
+          const ry = fy - h * 0.06 - row * h * 0.075, r = Math.max(1.5, h * 0.03 - row * 2);
           g.fillStyle = ["#1a1330", "#150f28", "#110c20"][row];
           for (let x = (row % 2) * r; x < w + r; x += r * 2.1) {
             const bob = ((x * 7 + row * 13) % 5) - 2;
@@ -4755,7 +4754,7 @@
         // neon stage edge
         g.fillStyle = "#7fe8ff"; g.fillRect(0, fy, w, 2);
         g.fillStyle = "rgba(127,232,255,0.25)"; g.fillRect(0, fy + 2, w, 3);
-        this._bg = c;
+        this._bg = c; this._bgKey = key; // only once it's fully drawn
       }
       ctx.drawImage(this._bg, 0, 0, w, h);
       // sweeping spotlights
@@ -4884,8 +4883,7 @@
     drawSpaceBackdrop() {
       const ctx = this.ctx, w = this.fieldW, h = this.fieldH;
       const key = w + "x" + h;
-      if (this._spaceKey !== key) {
-        this._spaceKey = key;
+      if (this._spaceKey !== key || !this._space) {
         const c = makeHiDPI(document.createElement("canvas"));
         c.width = w; c.height = h;
         const g = c.getContext("2d");
@@ -4896,13 +4894,13 @@
         neb(w * 0.25, h * 0.3, w * 0.4, "rgba(169,95,224,0.28)");
         neb(w * 0.8, h * 0.7, w * 0.35, "rgba(58,199,214,0.22)");
         // a ringed planet
-        const px = w * 0.78, py = h * 0.22, pr = h * 0.12;
+        const px = w * 0.78, py = h * 0.22, pr = Math.max(2, h * 0.12);
         const pg = g.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr);
         pg.addColorStop(0, "#ffd29a"); pg.addColorStop(1, "#b25a3c");
         g.fillStyle = pg; g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
         g.strokeStyle = "rgba(255,230,190,0.6)"; g.lineWidth = 2;
-        g.beginPath(); g.ellipse(px, py, pr * 1.7, pr * 0.4, -0.3, 0, Math.PI * 2); g.stroke();
-        this._space = c;
+        g.beginPath(); g.ellipse(px, py, Math.max(1, pr * 1.7), Math.max(1, pr * 0.4), -0.3, 0, Math.PI * 2); g.stroke();
+        this._space = c; this._spaceKey = key;
       }
       ctx.drawImage(this._space, 0, 0, w, h);
     },
