@@ -7157,15 +7157,16 @@
       this.dpr = Math.min(3, window.devicePixelRatio || 1);
       this.cssW = Math.max(1, r.width); this.cssH = Math.max(1, r.height);
       this.canvas.width = Math.round(this.cssW * this.dpr); this.canvas.height = Math.round(this.cssH * this.dpr);
-      // Perspective camera: the horizon sits a third of the way down, the car
-      // near the bottom, looking down the road at about 40-45 degrees.
+      // Perspective camera: a low chase cam looking along the road at about
+      // 20 degrees. The camera height follows from where the horizon and car
+      // sit on screen; its distance behind the car then sets the angle.
       const W = this.cssW, H = this.cssH;
-      this.horizonY = Math.round(H * 0.36);
+      this.horizonY = Math.round(H * 0.42);
       this.carY = H * 0.86;
-      this.camBack = 220; // how far behind the car the camera sits (world units)
       const roadPx = Math.min(W * 0.8, H * 0.6); // road width on screen at the car
+      this.camH = (this.carY - this.horizonY) * RL.ROAD_W / roadPx;
+      this.camBack = this.camH / Math.tan(20 * Math.PI / 180); // how far behind the car the camera sits
       this.focal = roadPx * this.camBack / RL.ROAD_W;
-      this.camH = (this.carY - this.horizonY) * this.camBack / this.focal;
       this.s = this.focal / this.camBack; // px per world unit at the car (used by drag steering)
     },
 
@@ -7318,10 +7319,10 @@
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.save();
       if (st.shake > 0) ctx.translate((Math.random() * 2 - 1) * st.shake * 10, (Math.random() * 2 - 1) * st.shake * 6);
-      const HZ = this.horizonY, F = this.focal, CH = this.camH, FAR = 1600;
+      const HZ = this.horizonY, F = this.focal, CH = this.camH, FAR = this.camBack + 1500;
       const camD = car.d - this.camBack, rcCar = RL.roadCenter(track, car.d);
       const near = this.camBack + 70;
-      const bendGain = (dz) => 1 + Math.max(0, dz - near) / 260 * 1.6;
+      const bendGain = (dz) => 1 + Math.max(0, dz - near) / 260 * 0.9;
       const visX = (x, d, dz) => x + (RL.roadCenter(track, d) - rcCar) * (bendGain(dz) - 1);
       const proj = (x, d, h) => {
         const dz = d - camD;
