@@ -6935,10 +6935,10 @@
   const RACER_TRACK_VALID = { meadow: 1, woods: 1, frosty: 1, canyon: 1 };
   const RACER_CAR_VALID = { scooter: 1, coupe: 1, rocket: 1 };
   const RACER_THEMES = {
-    meadow: { grass: ["#63c95a", "#59be51"], tuft: "#3f9e3e", road: "#5b606c", roadDark: "#4b4f5a", curb: ["#ff4d5e", "#ffffff"], line: "rgba(255,255,255,0.85)" },
-    forest: { grass: ["#4f9b47", "#47903f"], tuft: "#e0802e", road: "#57525d", roadDark: "#47434d", curb: ["#ffb02e", "#ffffff"], line: "rgba(255,255,255,0.8)" },
-    canyon: { grass: ["#ebb877", "#e3ac67"], tuft: "#c7823f", road: "#6b5e59", roadDark: "#5a4e49", curb: ["#ff6a3d", "#fff1d6"], line: "rgba(255,247,230,0.85)" },
-    frosty: { grass: ["#eef5fc", "#e1ecf8"], tuft: "#a9c6e6", road: "#5f6778", roadDark: "#4e5566", curb: ["#3aa8ff", "#ffffff"], line: "rgba(255,255,255,0.9)" },
+    meadow: { grass: ["#63c95a", "#59be51"], tuft: "#3f9e3e", road: "#5b606c", roadDark: "#4b4f5a", curb: ["#ff4d5e", "#ffffff"], line: "rgba(255,255,255,0.85)" , sky: ["#4fa8ff", "#cdeeff"], fog: "rgba(205,238,255,A)", post: "#ff4d5e", clouds: true, layers: [[0.3, "#86c46f", 0.24, 5, 1, "hills"], [0.6, "#5aa64c", 0.15, 8, 2.3, "hills"]] },
+    forest: { grass: ["#4f9b47", "#47903f"], tuft: "#e0802e", road: "#57525d", roadDark: "#47434d", curb: ["#ffb02e", "#ffffff"], line: "rgba(255,255,255,0.8)" , sky: ["#ff9a4d", "#ffe0a8"], fog: "rgba(255,224,168,A)", post: "#ffb02e", clouds: true, layers: [[0.25, "#c8743a", 0.22, 4, 0.5, "hills"], [0.55, "#2f5a2e", 0.17, 6, 1.2, "pines"]] },
+    canyon: { grass: ["#ebb877", "#e3ac67"], tuft: "#c7823f", road: "#6b5e59", roadDark: "#5a4e49", curb: ["#ff6a3d", "#fff1d6"], line: "rgba(255,247,230,0.85)" , sky: ["#ff8a5c", "#ffd8a0"], fog: "rgba(255,216,160,A)", post: "#ff6a3d", clouds: false, layers: [[0.25, "#c8693f", 0.32, 7, 1.7, "mesa"], [0.5, "#a8552f", 0.16, 11, 0.4, "mesa"]] },
+    frosty: { grass: ["#eef5fc", "#e1ecf8"], tuft: "#a9c6e6", road: "#5f6778", roadDark: "#4e5566", curb: ["#3aa8ff", "#ffffff"], line: "rgba(255,255,255,0.9)" , sky: ["#7fb8ff", "#eaf6ff"], fog: "rgba(234,246,255,A)", post: "#3aa8ff", clouds: true, layers: [[0.2, "#a9bfdc", 0.45, 5, 0.8, "peaks"], [0.45, "#e8f1fb", 0.22, 9, 2, "peaks"]] },
   };
   const MEDAL_ICON = { gold: "\u{1F947}", silver: "\u{1F948}", bronze: "\u{1F949}" };
   const MEDAL_NAME = { gold: "Gold!", silver: "Silver!", bronze: "Bronze!" };
@@ -6953,65 +6953,64 @@
   function ell(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); }
   function shadow(ctx, x, y, rx, ry) { ctx.fillStyle = "rgba(0,0,0,0.24)"; ell(ctx, x, y, rx, ry); ctx.fill(); }
 
-  // A car at the origin facing up (3/4 view: the body sits above its shadow
-  // and shows a darker side band). o: { rot, flame (seconds, for flicker) }
-  function drawRacerCar(ctx, key, s, o) {
+  // A car seen from behind, standing on the origin (y goes up). o: { rot
+  // (lean), flame (seconds, for flicker), boost, steer (-1..1) }.
+  function drawRacerCarRear(ctx, key, s, o) {
     o = o || {};
-    const spec = RL.CARS[key], w = spec.w * s, l = spec.len * s, lift = 4 * s;
-    shadow(ctx, 3 * s, 2 * s, w * 0.62, l * 0.52);
-    ctx.save();
-    ctx.rotate(o.rot || 0);
-    if (o.flame != null) { // exhaust / boost flame
-      const f = 0.7 + 0.3 * Math.sin(o.flame * 40);
-      const len = (o.boost ? 16 : 7) * s * f;
-      ctx.fillStyle = "#ff8a1f"; ell(ctx, 0, l / 2 - lift + len * 0.55, w * 0.22, len * 0.6); ctx.fill();
-      ctx.fillStyle = "#ffe066"; ell(ctx, 0, l / 2 - lift + len * 0.4, w * 0.12, len * 0.35); ctx.fill();
-    }
-    if (key === "scooter") {
-      ctx.fillStyle = "#1d1f24";
-      rrect(ctx, -2.5 * s, -l / 2 - lift * 0.4, 5 * s, 8 * s, 2.5 * s); ctx.fill();          // front wheel
-      rrect(ctx, -3 * s, l / 2 - 8 * s - lift * 0.4, 6 * s, 8 * s, 3 * s); ctx.fill();       // back wheel
-      ctx.fillStyle = spec.dark; rrect(ctx, -w / 2 + 2 * s, -l * 0.34, w - 4 * s, l * 0.8, 5 * s); ctx.fill();
-      ctx.fillStyle = spec.body; rrect(ctx, -w / 2 + 2 * s, -l * 0.34 - lift, w - 4 * s, l * 0.76, 5 * s); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.35)"; rrect(ctx, -w / 2 + 4 * s, -l * 0.32 - lift, w * 0.3, l * 0.3, 3 * s); ctx.fill();
-      ctx.strokeStyle = "#2b2d33"; ctx.lineWidth = 2 * s; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-w * 0.62, -l * 0.3 - lift); ctx.lineTo(w * 0.62, -l * 0.3 - lift); ctx.stroke(); // handlebar
-      ctx.fillStyle = "#3a3d46"; rrect(ctx, -w * 0.3, l * 0.02 - lift, w * 0.6, l * 0.26, 3 * s); ctx.fill();         // seat
-      ctx.fillStyle = "#5b8cff"; ell(ctx, 0, -l * 0.02 - lift * 1.6, w * 0.42, l * 0.18); ctx.fill();                // rider
-      ctx.fillStyle = spec.accent; ell(ctx, 0, -l * 0.12 - lift * 2.4, w * 0.36, w * 0.36); ctx.fill();            // helmet
-      ctx.fillStyle = "#ffffff"; ell(ctx, 0, -l * 0.2 - lift * 2.4, w * 0.24, w * 0.1); ctx.fill();                // visor shine
-      ctx.fillStyle = "#fff6b0"; ell(ctx, 0, -l / 2 - lift * 0.4 + 1 * s, 2 * s, 1.5 * s); ctx.fill();            // headlight
-    } else if (key === "rocket") {
-      ctx.fillStyle = "#1d1f24";
-      for (const sx of [-1, 1]) for (const fy of [-0.26, 0.24]) { rrect(ctx, sx * w / 2 - 2 * s, l * fy - 4 * s, 4 * s, 8 * s, 1.5 * s); ctx.fill(); }
-      const body = (yo, col) => {
-        ctx.fillStyle = col; ctx.beginPath();
-        ctx.moveTo(0, -l / 2 + yo);
-        ctx.quadraticCurveTo(w / 2, -l * 0.22 + yo, w / 2, l * 0.2 + yo);
-        ctx.lineTo(w / 2 - 2 * s, l / 2 + yo); ctx.lineTo(-w / 2 + 2 * s, l / 2 + yo);
-        ctx.lineTo(-w / 2, l * 0.2 + yo); ctx.quadraticCurveTo(-w / 2, -l * 0.22 + yo, 0, -l / 2 + yo);
-        ctx.closePath(); ctx.fill();
-      };
-      body(0, spec.dark); body(-lift, spec.body);
-      ctx.fillStyle = spec.dark; // fins
-      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * w * 0.32, l * 0.18 - lift); ctx.lineTo(sx * w * 0.78, l * 0.5 - lift); ctx.lineTo(sx * w * 0.36, l * 0.46 - lift); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = spec.accent; ctx.fillRect(-1.5 * s, -l * 0.42 - lift, 3 * s, l * 0.86);                       // racing stripe
-      ctx.fillStyle = "#9fe3ff"; ell(ctx, 0, -l * 0.06 - lift, w * 0.24, l * 0.17); ctx.fill();                     // cockpit
-      ctx.fillStyle = "rgba(255,255,255,0.7)"; ell(ctx, -w * 0.07, -l * 0.12 - lift, w * 0.07, l * 0.06); ctx.fill();
+    const spec = RL.CARS[key], w = spec.w * s * 1.6;
+    const fl = 0.75 + 0.25 * Math.sin((o.flame || 0) * 42);
+    ctx.fillStyle = "rgba(0,0,0,0.3)"; ell(ctx, 0, 0, w * 0.62, w * 0.11); ctx.fill();
+    ctx.save(); ctx.rotate(o.rot || 0);
+    if (key === "rocket") { // low hover-racer with twin thrusters
+      const h = w * 0.5;
+      if (o.boost) { ctx.fillStyle = "rgba(255,170,60,0.55)"; ell(ctx, 0, -h * 0.3, w * 0.5, h * 0.35 * fl); ctx.fill(); }
+      ctx.fillStyle = spec.dark;
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * w * 0.3, -h * 0.6); ctx.lineTo(sx * w * 0.44, -h * 1.25); ctx.lineTo(sx * w * 0.47, -h * 0.55); ctx.closePath(); ctx.fill(); }
+      const bg = ctx.createLinearGradient(0, -h * 0.9, 0, -h * 0.15);
+      bg.addColorStop(0, shadeHex(spec.body, 1.25)); bg.addColorStop(1, spec.dark);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(-w / 2, -h * 0.22); ctx.lineTo(w / 2, -h * 0.22); ctx.lineTo(w * 0.36, -h * 0.82); ctx.lineTo(-w * 0.36, -h * 0.82); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = spec.accent; ctx.fillRect(-w * 0.04, -h * 0.82, w * 0.08, h * 0.6);
+      for (const sx of [-1, 1]) { // thrusters with a glowing flame
+        const tx = sx * w * 0.27, ty = -h * 0.42, r = h * 0.24;
+        ctx.fillStyle = "#2a2d35"; ell(ctx, tx, ty, r, r); ctx.fill();
+        const fg = ctx.createRadialGradient(tx, ty, 0, tx, ty, r * (o.boost ? 1.25 : 0.95) * fl);
+        fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.35, o.boost ? "#ffe066" : "#7fe8ff"); fg.addColorStop(1, "rgba(255,120,40,0)");
+        ctx.fillStyle = fg; ell(ctx, tx, ty, r * 0.85, r * 0.85); ctx.fill();
+      }
+      ctx.fillStyle = "#9fe3ff"; ell(ctx, 0, -h * 0.86, w * 0.16, h * 0.18); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ell(ctx, -w * 0.05, -h * 0.92, w * 0.05, h * 0.06); ctx.fill();
+    } else if (key === "scooter") { // rider from behind on a single rear wheel
+      const h = w * 0.62;
+      ctx.fillStyle = "#1d1f24"; rrect(ctx, -w * 0.1, -h * 0.5, w * 0.2, h * 0.5, w * 0.08); ctx.fill();
+      ctx.fillStyle = spec.dark; rrect(ctx, -w * 0.24, -h * 0.95, w * 0.48, h * 0.5, w * 0.1); ctx.fill();
+      ctx.fillStyle = spec.body; rrect(ctx, -w * 0.22, -h * 0.98, w * 0.44, h * 0.38, w * 0.1); ctx.fill();
+      ctx.fillStyle = "#ff3b4f"; rrect(ctx, -w * 0.1, -h * 0.66, w * 0.2, h * 0.08, 2); ctx.fill();
+      const lean = (o.steer || 0) * w * 0.06;
+      ctx.strokeStyle = "#2b2d33"; ctx.lineWidth = Math.max(2, w * 0.07); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-w * 0.18 + lean, -h * 1.45); ctx.lineTo(-w * 0.45, -h * 1.15); ctx.moveTo(w * 0.18 + lean, -h * 1.45); ctx.lineTo(w * 0.45, -h * 1.15); ctx.stroke();
+      ctx.fillStyle = "#5b8cff"; rrect(ctx, -w * 0.22 + lean, -h * 1.7, w * 0.44, h * 0.78, w * 0.16); ctx.fill();
+      ctx.fillStyle = spec.accent; ell(ctx, lean, -h * 1.92, w * 0.2, w * 0.2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(lean - w * 0.03, -h * 2.1, w * 0.06, h * 0.32);
     } else { // coupe
+      const h = w * 0.62;
+      if (o.boost) { ctx.fillStyle = "rgba(255,170,60,0.75)"; ell(ctx, 0, -h * 0.12, w * 0.12, h * 0.18 * fl); ctx.fill(); }
       ctx.fillStyle = "#1d1f24";
-      for (const sx of [-1, 1]) for (const fy of [-0.3, 0.26]) { rrect(ctx, sx * w / 2 - 2 * s, l * fy - 4 * s, 4 * s, 8 * s, 1.5 * s); ctx.fill(); }
-      ctx.fillStyle = spec.dark; rrect(ctx, -w / 2, -l / 2, w, l, 5 * s); ctx.fill();
-      ctx.fillStyle = spec.body; rrect(ctx, -w / 2, -l / 2 - lift, w, l - 1 * s, 5 * s); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.28)"; rrect(ctx, -w / 2 + 2 * s, -l / 2 - lift + 2 * s, w - 4 * s, l * 0.18, 3 * s); ctx.fill();
-      ctx.fillStyle = "#9fe3ff"; // windshield
-      ctx.beginPath(); ctx.moveTo(-w * 0.38, -l * 0.04 - lift); ctx.lineTo(w * 0.38, -l * 0.04 - lift);
-      ctx.lineTo(w * 0.3, -l * 0.2 - lift); ctx.lineTo(-w * 0.3, -l * 0.2 - lift); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#62a8ff"; rrect(ctx, -w * 0.36, -l * 0.04 - lift, w * 0.72, l * 0.26, 3 * s); ctx.fill();   // roof
-      ctx.fillStyle = "#2a4f7a"; rrect(ctx, -w * 0.3, l * 0.24 - lift, w * 0.6, l * 0.08, 2 * s); ctx.fill();     // rear window
-      ctx.fillStyle = spec.accent; ctx.fillRect(-1.2 * s, -l * 0.48 - lift, 2.4 * s, l * 0.42);                    // hood stripe
-      ctx.fillStyle = "#fff6b0"; ctx.fillRect(-w / 2 + 1.5 * s, -l / 2 - lift + 0.5 * s, 4 * s, 2 * s); ctx.fillRect(w / 2 - 5.5 * s, -l / 2 - lift + 0.5 * s, 4 * s, 2 * s);
-      ctx.fillStyle = "#ff3b4f"; ctx.fillRect(-w / 2 + 1.5 * s, l / 2 - lift - 3 * s, 4 * s, 2 * s); ctx.fillRect(w / 2 - 5.5 * s, l / 2 - lift - 3 * s, 4 * s, 2 * s);
+      rrect(ctx, -w * 0.52, -h * 0.5, w * 0.2, h * 0.5, w * 0.05); ctx.fill(); rrect(ctx, w * 0.32, -h * 0.5, w * 0.2, h * 0.5, w * 0.05); ctx.fill();
+      ctx.fillStyle = spec.dark; rrect(ctx, -w * 0.48, -h * 0.58, w * 0.96, h * 0.42, w * 0.08); ctx.fill();
+      const bg = ctx.createLinearGradient(0, -h * 1.15, 0, -h * 0.3);
+      bg.addColorStop(0, shadeHex(spec.body, 1.3)); bg.addColorStop(1, spec.body);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(-w * 0.48, -h * 0.4); ctx.lineTo(w * 0.48, -h * 0.4); ctx.lineTo(w * 0.42, -h * 0.82); ctx.lineTo(w * 0.28, -h * 1.18);
+      ctx.lineTo(-w * 0.28, -h * 1.18); ctx.lineTo(-w * 0.42, -h * 0.82); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2a4f7a"; ctx.beginPath(); ctx.moveTo(-w * 0.32, -h * 0.86); ctx.lineTo(w * 0.32, -h * 0.86); ctx.lineTo(w * 0.24, -h * 1.12); ctx.lineTo(-w * 0.24, -h * 1.12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.moveTo(-w * 0.2, -h * 0.9); ctx.lineTo(-w * 0.08, -h * 0.9); ctx.lineTo(-w * 0.02, -h * 1.1); ctx.lineTo(-w * 0.12, -h * 1.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = spec.dark; ctx.fillRect(-w * 0.44, -h * 0.86, w * 0.88, h * 0.05); // spoiler
+      ctx.fillStyle = "#ff3b4f"; ctx.shadowColor = "#ff3b4f"; ctx.shadowBlur = 6;
+      rrect(ctx, -w * 0.44, -h * 0.68, w * 0.22, h * 0.13, 2); ctx.fill(); rrect(ctx, w * 0.22, -h * 0.68, w * 0.22, h * 0.13, 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#f4f4f4"; ctx.fillRect(-w * 0.1, -h * 0.5, w * 0.2, h * 0.1);
+      ctx.fillStyle = spec.accent; ctx.fillRect(-w * 0.03, -h * 1.18, w * 0.06, h * 0.32);
     }
     ctx.restore();
   }
@@ -7158,7 +7157,16 @@
       this.dpr = Math.min(3, window.devicePixelRatio || 1);
       this.cssW = Math.max(1, r.width); this.cssH = Math.max(1, r.height);
       this.canvas.width = Math.round(this.cssW * this.dpr); this.canvas.height = Math.round(this.cssH * this.dpr);
-      this.s = Math.min(this.cssW / RL.VIEW_W, this.cssH / 470);
+      // Perspective camera: the horizon sits a third of the way down, the car
+      // near the bottom, looking down the road at about 40-45 degrees.
+      const W = this.cssW, H = this.cssH;
+      this.horizonY = Math.round(H * 0.36);
+      this.carY = H * 0.86;
+      this.camBack = 220; // how far behind the car the camera sits (world units)
+      const roadPx = Math.min(W * 0.8, H * 0.6); // road width on screen at the car
+      this.focal = roadPx * this.camBack / RL.ROAD_W;
+      this.camH = (this.carY - this.horizonY) * this.camBack / this.focal;
+      this.s = this.focal / this.camBack; // px per world unit at the car (used by drag steering)
     },
 
     showConfig() {
@@ -7227,7 +7235,7 @@
         car.vx = 0; car.spin = 0; car.crashT = 0;
         if (st.doneT > 1.3 && !st.result.shown) { st.result.shown = true; this.showResults(); }
       }
-      const camTarget = RL.roadCenter(track, car.d) * 0.65 + car.x * 0.35;
+      const camTarget = RL.roadCenter(track, car.d) * 0.2 + car.x * 0.8;
       st.camX += (camTarget - st.camX) * Math.min(1, dt * 6);
     },
 
@@ -7297,139 +7305,156 @@
     },
 
     // --- drawing ---------------------------------------------------------
+    // Behind-the-car perspective view (like classic arcade racers). The game
+    // logic is unchanged: world x is sideways, d is distance along the track.
+    // A point at distance dz ahead of the camera projects with k = focal / dz:
+    //   screenX = W/2 + (x - camX) * k,   groundY = horizon + camH * k.
+    // Far-away road offsets are exaggerated (bendGain) so bends ahead read as
+    // real curves, while everything near the car stays exactly where the
+    // collisions happen.
     draw() {
-      const ctx = this.ctx, st = this.state, s = this.s, W = this.cssW, H = this.cssH;
+      const ctx = this.ctx, st = this.state, W = this.cssW, H = this.cssH;
       const car = st.car, game = st.game, track = game.track, th = RACER_THEMES[track.theme];
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.save();
-      if (st.shake > 0) ctx.translate((Math.random() * 2 - 1) * st.shake * 12, (Math.random() * 2 - 1) * st.shake * 8);
-      const baseY = H * 0.72;
-      const toX = (x) => W / 2 + (x - st.camX) * s;
-      const toY = (d) => baseY - (d - car.d) * s;
-      const half = RL.ROAD_W / 2 * s;
-
-      // ground, road, curbs, lane lines (3px strips so the curves stay smooth)
-      const step = 3;
-      for (let y = -step; y < H + step; y += step) {
-        const d = car.d + (baseY - y) / s;
-        const c = toX(RL.roadCenter(track, d));
-        ctx.fillStyle = th.grass[Math.floor(d / 90) & 1]; ctx.fillRect(-20, y, W + 40, step + 1);
-        const cell = Math.floor(d / 17);
-        if (cell !== Math.floor((d + step / s) / 17) && ((cell * 2654435761) >>> 0) % 4 === 0) { // one grass tuft per patch
-          ctx.fillStyle = th.tuft;
-          const h1 = ((Math.imul(cell, 2246822519) ^ (cell >>> 2)) >>> 0) % 1000 / 1000;
-          for (const tx of [c - half - 26 * s - h1 * 120 * s, c + half + 20 * s + (1 - h1) * 120 * s]) {
-            ctx.fillRect(tx, y - 4 * s, 1.5 * s, 4 * s);
-            ctx.fillRect(tx - 2.5 * s, y - 2.5 * s, 1.5 * s, 2.5 * s);
-            ctx.fillRect(tx + 2.5 * s, y - 3 * s, 1.5 * s, 3 * s);
-          }
-        }
-        ctx.fillStyle = th.road; ctx.fillRect(c - half, y, half * 2, step + 1);
-        ctx.fillStyle = th.roadDark; ctx.fillRect(c - half, y, 6 * s, step + 1); ctx.fillRect(c + half - 6 * s, y, 6 * s, step + 1);
-        ctx.fillStyle = th.curb[Math.floor(d / 30) & 1]; ctx.fillRect(c - half - 8 * s, y, 8 * s, step + 1); ctx.fillRect(c + half, y, 8 * s, step + 1);
-        if ((Math.floor(d / 46) & 1) === 0) {
-          ctx.fillStyle = th.line;
-          for (const k of [-1, 0, 1]) ctx.fillRect(c + k * RL.LANE_W * s - 1.3 * s, y, 2.6 * s, step + 1);
-        }
-      }
-      const checker = (d0) => {
-        const y0 = toY(d0); if (y0 < -30 || y0 > H + 30) return;
-        const c = toX(RL.roadCenter(track, d0)), sq = RL.ROAD_W / 20 * s;
-        for (let r = 0; r < 2; r++) for (let i = 0; i < 20; i++) { ctx.fillStyle = ((i + r) & 1) ? "#16161c" : "#ffffff"; ctx.fillRect(c - half + i * sq, y0 - (r + 1) * sq * 0.8, sq + 0.5, sq * 0.8 + 0.5); }
+      if (st.shake > 0) ctx.translate((Math.random() * 2 - 1) * st.shake * 10, (Math.random() * 2 - 1) * st.shake * 6);
+      const HZ = this.horizonY, F = this.focal, CH = this.camH, FAR = 1600;
+      const camD = car.d - this.camBack, rcCar = RL.roadCenter(track, car.d);
+      const near = this.camBack + 70;
+      const bendGain = (dz) => 1 + Math.max(0, dz - near) / 260 * 1.6;
+      const visX = (x, d, dz) => x + (RL.roadCenter(track, d) - rcCar) * (bendGain(dz) - 1);
+      const proj = (x, d, h) => {
+        const dz = d - camD;
+        if (dz < 6 || dz > FAR) return null;
+        const k = F / dz;
+        return { x: W / 2 + (visX(x, d, dz) - st.camX) * k, y: HZ + CH * k - (h || 0) * k, k, dz };
       };
-      for (let k = 0; k <= game.laps; k++) checker(k * game.loop);
+      const fogA = (dz) => Math.min(0.85, Math.max(0, (dz - FAR * 0.45) / (FAR * 0.55)) * 0.85);
 
-      const dMin = car.d - (H - baseY) / s - 80, dMax = car.d + baseY / s + 140;
-      // Obstacles, pickups and scenery are stored for one lap; draw a copy for
-      // every lap that's on screen (pickups/obstacles only on real race laps).
+      this.drawRacerSky(ctx, W, HZ, th, track, car);
+
+      // road, verges, curbs, lane dashes and start/lap lines, one 2px row at a time
+      for (let y = Math.ceil(HZ) + 1; y < H; y += 2) {
+        const dz = CH * F / (y - HZ), d = camD + dz, k = F / dz;
+        const cx = W / 2 + (visX(RL.roadCenter(track, d), d, dz) - st.camX) * k;
+        const half = RL.ROAD_W / 2 * k, curb = 9 * k;
+        ctx.fillStyle = th.grass[Math.floor(d / 70) & 1]; ctx.fillRect(0, y, W, 2);
+        ctx.fillStyle = th.road; ctx.fillRect(cx - half, y, half * 2, 2);
+        ctx.fillStyle = (Math.floor(d / 70) & 1) ? th.roadDark : th.road; ctx.fillRect(cx - half * 0.98, y, half * 1.96, 2);
+        ctx.fillStyle = th.curb[Math.floor(d / 26) & 1];
+        ctx.fillRect(cx - half - curb, y, curb, 2); ctx.fillRect(cx + half, y, curb, 2);
+        if ((Math.floor(d / 40) & 1) === 0) {
+          ctx.fillStyle = th.line;
+          for (const l of [-1, 0, 1]) ctx.fillRect(cx + l * RL.LANE_W * k - 1.6 * k, y, 3.2 * k, 2);
+        }
+        const ld = d - Math.floor(d / game.loop) * game.loop, lap = Math.floor(d / game.loop);
+        if (ld < 14 && lap >= 0 && lap <= game.laps) { // checkered start/finish line
+          const sq = RL.ROAD_W / 16 * k, row = Math.floor(ld / 7);
+          for (let i = 0; i < 16; i++) { ctx.fillStyle = ((i + row) & 1) ? "#16161c" : "#ffffff"; ctx.fillRect(cx - half + i * sq, y, sq + 0.5, 2); }
+        }
+        const fa = fogA(dz);
+        if (fa > 0) { ctx.fillStyle = th.fog.replace("A", fa.toFixed(3)); ctx.fillRect(0, y, W, 2); }
+      }
+
       const lapCopies = (lo, hi, raceOnly) => {
         const out = [];
         for (let k = Math.floor(lo / game.loop); k <= Math.floor(hi / game.loop); k++) if (!raceOnly || (k >= 0 && k < game.laps)) out.push(k);
         return out;
       };
-      const raceLaps = lapCopies(dMin, dMax, true);
-      // flat things first: oil/ice, boost pads
+      const dLo = camD + 6, dHi = camD + FAR;
+      const raceLaps = lapCopies(dLo, dHi, true);
+
+      // flat things on the road: boost pads (true perspective quads), oil/ice
       for (const k of raceLaps) {
-        const base = k * game.loop;
-        for (const o of game.obstacles) {
-          const ad = base + o.d;
-          if (ad < dMin || ad > dMax || !RL.OBST[o.type].slick) continue;
-          drawRacerObstacle(ctx, o.type, toX(RL.roadCenter(track, ad) + o.rel), toY(ad), s);
-        }
         for (const b of game.boosts) {
-          const ad = base + b.d;
-          if (ad < dMin || ad > dMax) continue;
-          const used = b.usedMask & (1 << k);
-          const x = toX(RL.roadCenter(track, ad) + b.rel), y = toY(ad), w = 30 * s, h = 24 * s;
-          ctx.fillStyle = used ? "#2b5aa8" : "#2f7bff"; rrect(ctx, x - w / 2, y - h / 2, w, h, 5 * s); ctx.fill();
-          const sh = (st.animT * 2) % 1;
+          const ad = k * game.loop + b.d;
+          const a = proj(RL.roadCenter(track, ad) + b.rel, ad - 12), c2 = proj(RL.roadCenter(track, ad + 12) + b.rel, ad + 12);
+          if (!a || !c2) continue;
+          const used = b.usedMask & (1 << k), hw = 15;
+          ctx.fillStyle = used ? "#2b5aa8" : "#2f7bff";
+          ctx.beginPath(); ctx.moveTo(a.x - hw * a.k, a.y); ctx.lineTo(a.x + hw * a.k, a.y); ctx.lineTo(c2.x + hw * c2.k, c2.y); ctx.lineTo(c2.x - hw * c2.k, c2.y); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = used ? "#7a9ad6" : "#ffe066"; ctx.lineWidth = Math.max(1, 2.5 * a.k); ctx.lineJoin = "round";
           for (let j = 0; j < 3; j++) {
-            const yy = y + h / 2 - ((j / 3 + sh) % 1) * h;
-            ctx.strokeStyle = used ? "#7a9ad6" : "#ffe066"; ctx.lineWidth = 3 * s; ctx.lineJoin = "round";
-            ctx.beginPath(); ctx.moveTo(x - w * 0.3, yy + 4 * s); ctx.lineTo(x, yy - 3 * s); ctx.lineTo(x + w * 0.3, yy + 4 * s); ctx.stroke();
+            const f = ((j / 3 + st.animT * 2) % 1), yy = a.y + (c2.y - a.y) * f, xx = a.x + (c2.x - a.x) * f, kk = a.k + (c2.k - a.k) * f;
+            ctx.beginPath(); ctx.moveTo(xx - 9 * kk, yy + 2 * kk); ctx.lineTo(xx, yy - 3 * kk); ctx.lineTo(xx + 9 * kk, yy + 2 * kk); ctx.stroke();
           }
+        }
+        for (const o of game.obstacles) {
+          if (!RL.OBST[o.type].slick) continue;
+          const ad = k * game.loop + o.d, p = proj(RL.roadCenter(track, ad) + o.rel, ad);
+          if (!p) continue;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, Math.min(1, CH / p.dz * 1.4)); drawRacerObstacle(ctx, o.type, 0, 0, p.k); ctx.restore();
         }
       }
 
       // upright things, far to near
       const items = [];
-      for (const k of lapCopies(dMin - 40, dMax + 60, false)) {
-        for (const sc of game.scenery) {
-          const ad = k * game.loop + sc.d;
-          if (ad > dMin - 40 && ad < dMax + 60) items.push({ d: ad, f: () => drawRacerScenery(ctx, sc.kind, toX(RL.roadCenter(track, ad) + sc.rel), toY(ad), s * sc.s) });
+      for (const k of lapCopies(dLo, dHi, false)) for (const sc of game.scenery) {
+        const ad = k * game.loop + sc.d, p = proj(RL.roadCenter(track, ad) + sc.rel, ad);
+        if (!p || p.x < -120 || p.x > W + 120) continue;
+        items.push({ dz: p.dz, f: () => drawRacerScenery(ctx, sc.kind, p.x, p.y, p.k * sc.s * 1.3) });
+      }
+      // glowing curb posts every few metres, for a sense of speed
+      for (let pd = Math.ceil(dLo / 60) * 60; pd < dHi; pd += 60) {
+        for (const side of [-1, 1]) {
+          const p = proj(RL.roadCenter(track, pd) + side * (RL.ROAD_W / 2 + 14), pd);
+          if (!p) continue;
+          items.push({ dz: p.dz, f: () => {
+            ctx.fillStyle = "#e8ecf2"; ctx.fillRect(p.x - 1.6 * p.k, p.y - 14 * p.k, 3.2 * p.k, 14 * p.k);
+            ctx.fillStyle = th.post; ell(ctx, p.x, p.y - 15 * p.k, 3.2 * p.k, 3.2 * p.k); ctx.fill();
+          } });
         }
       }
       for (const k of raceLaps) for (const o of game.obstacles) {
-        const ad = k * game.loop + o.d;
-        if (ad < dMin || ad > dMax || RL.OBST[o.type].slick) continue;
-        const hit = o.hitLap === k;
+        if (RL.OBST[o.type].slick) continue;
+        const ad = k * game.loop + o.d, hit = o.hitLap === k;
         if (hit && (o.flyT || 0) > 0.7) continue;
-        items.push({ d: ad, f: () => {
-          const x = toX(RL.roadCenter(track, ad) + o.rel), y = toY(ad);
-          if (!hit) { drawRacerObstacle(ctx, o.type, x, y, s); return; }
+        const p = proj(RL.roadCenter(track, ad) + o.rel, ad);
+        if (!p) continue;
+        items.push({ dz: p.dz, f: () => {
+          if (!hit) { drawRacerObstacle(ctx, o.type, p.x, p.y, p.k); return; }
           const t = o.flyT || 0; // knocked aside: tumble off and fade
           ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t / 0.7);
-          ctx.translate(x + o.hitDir * t * 160 * s, y - (90 * t - 140 * t * t) * s); ctx.rotate(o.hitDir * t * 9);
-          drawRacerObstacle(ctx, o.type, 0, 0, s); ctx.restore();
+          ctx.translate(p.x + o.hitDir * t * 160 * p.k, p.y - (110 * t - 160 * t * t) * p.k); ctx.rotate(o.hitDir * t * 9);
+          drawRacerObstacle(ctx, o.type, 0, 0, p.k); ctx.restore();
         } });
       }
       for (const k of raceLaps) for (const c of game.coins) {
-        const ad = k * game.loop + c.d;
-        if ((c.gotMask & (1 << k)) || ad < dMin || ad > dMax) continue;
-        items.push({ d: ad, f: () => {
-          const x = toX(RL.roadCenter(track, ad) + c.rel), y = toY(ad);
-          const bob = Math.sin(st.animT * 5 + c.d) * 2 * s, sq = Math.abs(Math.cos(st.animT * 3 + c.d * 0.01));
-          shadow(ctx, x + 2 * s, y + 1 * s, 6 * s, 2.5 * s);
-          ctx.fillStyle = "#e0a400"; ell(ctx, x, y - 12 * s + bob, 7 * s * (0.35 + 0.65 * sq), 7 * s); ctx.fill();
-          ctx.fillStyle = "#ffd23f"; ell(ctx, x, y - 12 * s + bob, 5 * s * (0.35 + 0.65 * sq), 5 * s); ctx.fill();
-          ctx.fillStyle = "#fff4b0"; ell(ctx, x - 1.5 * s * sq, y - 14 * s + bob, 1.5 * s, 2 * s); ctx.fill();
+        if (c.gotMask & (1 << k)) continue;
+        const ad = k * game.loop + c.d, p = proj(RL.roadCenter(track, ad) + c.rel, ad);
+        if (!p) continue;
+        items.push({ dz: p.dz, f: () => {
+          const s = p.k, bob = Math.sin(st.animT * 5 + c.d) * 2 * s, sq = Math.abs(Math.cos(st.animT * 3 + c.d * 0.01));
+          shadow(ctx, p.x, p.y, 6 * s, 2 * s);
+          ctx.fillStyle = "#e0a400"; ell(ctx, p.x, p.y - 13 * s + bob, 7 * s * (0.35 + 0.65 * sq), 7 * s); ctx.fill();
+          ctx.fillStyle = "#ffd23f"; ell(ctx, p.x, p.y - 13 * s + bob, 5 * s * (0.35 + 0.65 * sq), 5 * s); ctx.fill();
+          ctx.fillStyle = "#fff4b0"; ell(ctx, p.x - 1.5 * s * sq, p.y - 15 * s + bob, 1.5 * s, 2 * s); ctx.fill();
         } });
       }
       const gantry = (d0, label, lights) => {
-        if (d0 < dMin - 120 || d0 > dMax + 120) return;
-        items.push({ d: d0, f: () => {
-          const c = toX(RL.roadCenter(track, d0)), y = toY(d0), H0 = 74 * s, pw = 10 * s;
-          for (const sx of [-1, 1]) {
-            const px = c + sx * (half + 16 * s);
-            shadow(ctx, px + 4 * s, y + 2 * s, 9 * s, 4 * s);
-            ctx.fillStyle = "#c9ccd6"; ctx.fillRect(px - pw / 2, y - H0, pw, H0);
-            ctx.fillStyle = "#9da1ad"; ctx.fillRect(px + pw * 0.15, y - H0, pw * 0.35, H0);
+        const rc = RL.roadCenter(track, d0);
+        const L = proj(rc - RL.ROAD_W / 2 - 18, d0), R = proj(rc + RL.ROAD_W / 2 + 18, d0);
+        if (!L || !R) return;
+        items.push({ dz: L.dz + 0.01, f: () => {
+          const s = L.k, H0 = 78 * s, pw = 10 * s;
+          for (const P of [L, R]) {
+            ctx.fillStyle = "#c9ccd6"; ctx.fillRect(P.x - pw / 2, P.y - H0, pw, H0);
+            ctx.fillStyle = "#9da1ad"; ctx.fillRect(P.x + pw * 0.1, P.y - H0, pw * 0.4, H0);
           }
-          const bw = half * 2 + 42 * s, bh = 20 * s, bx = c - bw / 2, by = y - H0 - bh * 0.6;
+          const bx = L.x - pw, bw = R.x - L.x + pw * 2, bh = 22 * s, by = L.y - H0 - bh * 0.5;
           ctx.fillStyle = "#24262f"; rrect(ctx, bx, by, bw, bh, 4 * s); ctx.fill();
           if (lights) {
             const lit = st.phase === "countdown" ? 3 - Math.ceil(st.countdown) : 3;
-            for (let k = 0; k < 3; k++) {
-              const on = k < lit || st.phase !== "countdown";
-              const col = st.phase !== "countdown" ? "#39e36b" : (on ? "#ff4d5e" : "#4a2a30");
-              ctx.fillStyle = col; ell(ctx, c + (k - 1) * 16 * s, by + bh / 2, 6 * s, 6 * s); ctx.fill();
+            for (let i = 0; i < 3; i++) {
+              const col = st.phase !== "countdown" ? "#39e36b" : (i < lit ? "#ff4d5e" : "#4a2a30");
+              ctx.fillStyle = col; ell(ctx, (L.x + R.x) / 2 + (i - 1) * 18 * s, by + bh / 2, 6.5 * s, 6.5 * s); ctx.fill();
             }
-            ctx.fillStyle = "#ffffff"; ctx.font = `bold ${Math.round(8 * s)}px ${this.font}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffffff"; ctx.font = `bold ${Math.max(6, Math.round(9 * s))}px ${this.font}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
             ctx.fillText(label, bx + 8 * s, by + bh / 2);
           } else {
             for (let i = 0; i < 24; i++) { ctx.fillStyle = (i & 1) ? "#16161c" : "#ffffff"; ctx.fillRect(bx + 4 * s + i * (bw - 8 * s) / 24, by + 3 * s, (bw - 8 * s) / 24 + 0.5, 4 * s); }
-            ctx.fillStyle = "#ffe066"; ctx.font = `bold ${Math.round(9 * s)}px ${this.font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(label, c, by + bh * 0.66);
+            ctx.fillStyle = "#ffe066"; ctx.font = `bold ${Math.max(6, Math.round(10 * s))}px ${this.font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(label, (L.x + R.x) / 2, by + bh * 0.66);
           }
         } });
       };
@@ -7437,48 +7462,85 @@
       for (let k = 1; k < game.laps; k++) gantry(k * game.loop, k === game.laps - 1 ? "FINAL LAP" : "LAP " + (k + 1), false);
       gantry(game.length, "FINISH", false);
 
-      // the player's car
-      const spec = RL.CARS[car.key];
-      items.push({ d: car.d, f: () => {
-        const x = toX(car.x), y = baseY;
-        if (car.boostT > 0 && st.phase === "race") { // speed lines
-          ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 2 * s;
-          for (let k = 0; k < 5; k++) { const lx = x + (k - 2) * 9 * s, ly = y + 20 * s + ((st.animT * 600 + k * 37) % 60) * s; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 14 * s); ctx.stroke(); }
+      // the player's car, seen from behind
+      const spec = RL.CARS[car.key], kc = F / this.camBack;
+      const carX = W / 2 + (car.x - st.camX) * kc, carY = this.carY;
+      items.push({ dz: this.camBack, f: () => {
+        if (car.boostT > 0 && st.phase === "race") { // speed lines rushing past
+          ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2;
+          for (let i = 0; i < 8; i++) {
+            const a = Math.PI * (0.06 + (i / 7) * 0.88), r0 = 40 + ((st.animT * 900 + i * 53) % 160); // downward fan only
+            ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, HZ + 40 + Math.sin(a) * r0 * 0.6); ctx.lineTo(W / 2 + Math.cos(a) * (r0 + 30), HZ + 40 + Math.sin(a) * (r0 + 30) * 0.6); ctx.stroke();
+          }
         }
-        ctx.save(); ctx.translate(x, y);
+        ctx.save(); ctx.translate(carX, carY + Math.sin(st.animT * 18) * (car.speed > 5 ? 0.8 : 0));
         if (car.invT > 0 && car.crashT <= 0 && Math.floor(st.animT * 14) % 2 === 0) ctx.globalAlpha = 0.45;
-        const tilt = RL.clamp(car.vx / spec.steer, -1, 1) * 0.28 + (car.oilT > 0 ? Math.sin(st.animT * 22) * 0.18 : 0);
-        drawRacerCar(ctx, car.key, s, { rot: tilt + car.spin, flame: car.key === "rocket" || car.boostT > 0 ? st.animT : null, boost: car.boostT > 0 });
+        const lean = RL.clamp(car.vx / spec.steer, -1, 1) * 0.12 + (car.oilT > 0 ? Math.sin(st.animT * 22) * 0.1 : 0);
+        drawRacerCarRear(ctx, car.key, kc, { rot: lean + Math.sin(car.spin) * 0.6, flame: st.animT, boost: car.boostT > 0, steer: RL.clamp(car.vx / spec.steer, -1, 1) });
         ctx.restore();
       } });
 
-      items.sort((a, b) => b.d - a.d);
+      items.sort((a, b) => b.dz - a.dz);
       for (const it of items) it.f();
 
-      // effects
+      // effects (anchored to the car)
+      const s = kc;
       for (const f of st.fx) {
-        const x = toX(f.x), y = toY(f.d), p = f.t / f.life;
+        const p = f.t / f.life;
         if (f.kind === "stars") {
-          for (let k = 0; k < 5; k++) {
-            const a = st.animT * 8 + k * 1.256;
-            ctx.fillStyle = k % 2 ? "#ffe066" : "#ffffff";
-            ell(ctx, toX(st.car.x) + Math.cos(a) * 18 * s, baseY - 22 * s + Math.sin(a) * 6 * s, 2.5 * s, 2.5 * s); ctx.fill();
+          for (let i = 0; i < 5; i++) {
+            const a = st.animT * 8 + i * 1.256;
+            ctx.fillStyle = i % 2 ? "#ffe066" : "#ffffff";
+            ell(ctx, carX + Math.cos(a) * 20 * s, carY - 30 * s + Math.sin(a) * 6 * s, 2.5 * s, 2.5 * s); ctx.fill();
           }
         } else if (f.kind === "sparkle") {
-          ctx.strokeStyle = `rgba(255,230,120,${1 - p})`; ctx.lineWidth = 2 * s;
-          for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, r0 = 4 * s + p * 14 * s; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y - 12 * s + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * (r0 + 5 * s), y - 12 * s + Math.sin(a) * (r0 + 5 * s)); ctx.stroke(); }
+          ctx.strokeStyle = `rgba(255,230,120,${1 - p})`; ctx.lineWidth = 2;
+          for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, r0 = 6 + p * 18; ctx.beginPath(); ctx.moveTo(carX + Math.cos(a) * r0, carY - 34 * s + Math.sin(a) * r0); ctx.lineTo(carX + Math.cos(a) * (r0 + 6), carY - 34 * s + Math.sin(a) * (r0 + 6)); ctx.stroke(); }
         } else if (f.kind === "text") {
           ctx.globalAlpha = Math.max(0, 1 - p * p);
-          ctx.font = `bold ${Math.round((f.big ? 18 : 11) * Math.max(1, s * 0.9))}px ${this.font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          const ty = baseY - 50 * s - p * 30 * s;
-          ctx.lineWidth = 4; ctx.strokeStyle = "rgba(20,20,30,0.85)"; ctx.strokeText(f.text, toX(st.car.x), ty);
-          ctx.fillStyle = f.color; ctx.fillText(f.text, toX(st.car.x), ty);
+          ctx.font = `bold ${f.big ? 20 : 13}px ${this.font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const ty = carY - 60 * s - p * 30;
+          ctx.lineWidth = 4; ctx.strokeStyle = "rgba(20,20,30,0.85)"; ctx.strokeText(f.text, carX, ty);
+          ctx.fillStyle = f.color; ctx.fillText(f.text, carX, ty);
           ctx.globalAlpha = 1;
         }
       }
       ctx.restore(); // end shake
 
       this.drawHUD();
+    },
+
+    // Sky and distant scenery above the horizon; it slides sideways with the
+    // camera and as the road bends, so turns feel like turns.
+    drawRacerSky(ctx, W, HZ, th, track, car) {
+      const st = this.state;
+      const g = ctx.createLinearGradient(0, 0, 0, HZ);
+      g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, HZ + 1);
+      const shift = st.camX * 0.6 + RL.roadCenter(track, car.d + 600) * 3;
+      const layer = (par, col, amp, base, freq, seed, kind) => {
+        const off = shift * par;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, HZ + 1);
+        for (let x = 0; x <= W; x += 4) {
+          const u = (x + off) / W;
+          let hgt;
+          if (kind === "mesa") hgt = (Math.sin(u * freq + seed) > 0.35 ? 1 : 0.25) * amp + Math.sin(u * 23 + seed) * amp * 0.05;
+          else if (kind === "peaks") hgt = Math.abs(Math.sin(u * freq + seed)) * amp * (0.7 + 0.3 * Math.sin(u * 3.1 + seed));
+          else if (kind === "pines") hgt = amp * (0.55 + 0.45 * Math.abs(Math.sin(u * freq * 6 + seed))) * (0.85 + 0.15 * Math.sin(u * freq + seed));
+          else hgt = amp * (0.55 + 0.45 * Math.sin(u * freq + seed)) * (0.8 + 0.2 * Math.sin(u * 13 + seed));
+          ctx.lineTo(x, HZ - hgt);
+        }
+        ctx.lineTo(W, HZ + 1); ctx.closePath(); ctx.fill();
+      };
+      if (th.clouds) {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        for (let i = 0; i < 5; i++) {
+          const cw = HZ * (0.18 + (i % 3) * 0.05), cx = (((i * 0.23) * W - shift * 0.15 - st.animT * 3) % (W + cw * 3) + W + cw * 3) % (W + cw * 3) - cw * 1.5, cy = HZ * (0.18 + (i % 3) * 0.16);
+          for (const [dx, dy, r] of [[0, 0, 0.45], [0.45, -0.18, 0.55], [0.95, 0, 0.42]]) { ctx.beginPath(); ctx.arc(cx + dx * cw, cy + dy * cw, r * cw, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillRect(cx, cy, cw * 0.95, cw * 0.4);
+        }
+      }
+      for (const L of th.layers) layer(L[0], L[1], HZ * L[2], 0, L[3], L[4], L[5]);
     },
 
     drawHUD() {
@@ -7542,9 +7604,12 @@
         cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
         const c = cv.getContext("2d");
         c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-        c.fillStyle = "#5b606c"; rrect(c, 14, 0, w - 28, h, 6); c.fill();
-        c.fillStyle = "rgba(255,255,255,0.8)"; for (let y = 4; y < h; y += 16) c.fillRect(w / 2 - 1, y, 2, 8);
-        c.save(); c.translate(w / 2, h / 2 + 4); drawRacerCar(c, b.dataset.car, 1.55, { rot: -0.12, flame: b.dataset.car === "rocket" ? 0.3 : null }); c.restore();
+        const sky = c.createLinearGradient(0, 0, 0, h * 0.4); sky.addColorStop(0, "#4fa8ff"); sky.addColorStop(1, "#cdeeff");
+        c.fillStyle = sky; c.fillRect(0, 0, w, h * 0.4);
+        c.fillStyle = "#63c95a"; c.fillRect(0, h * 0.4, w, h * 0.6);
+        c.fillStyle = "#5b606c"; c.beginPath(); c.moveTo(w * 0.44, h * 0.4); c.lineTo(w * 0.56, h * 0.4); c.lineTo(w * 1.05, h); c.lineTo(-w * 0.05, h); c.closePath(); c.fill();
+        c.fillStyle = "rgba(255,255,255,0.85)"; c.beginPath(); c.moveTo(w * 0.495, h * 0.45); c.lineTo(w * 0.505, h * 0.45); c.lineTo(w * 0.52, h); c.lineTo(w * 0.48, h); c.closePath(); c.fill();
+        c.save(); c.translate(w / 2, h - 6); drawRacerCarRear(c, b.dataset.car, 1.6, { flame: 0.3 }); c.restore();
       });
     },
   };
