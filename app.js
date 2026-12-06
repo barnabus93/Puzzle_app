@@ -7244,7 +7244,10 @@
       const st = this.state, car = st.car;
       const at = { x: car.x, d: car.d };
       if (e.type === "crash") { st.shake = 0.35; st.fx.push({ kind: "stars", ...at, t: 0, life: 0.8 }); st.fx.push({ kind: "text", text: "BUMP!", color: "#ffffff", ...at, t: 0, life: 0.8 }); }
-      else if (e.type === "coin") st.fx.push({ kind: "sparkle", x: RL.roadCenter(st.game.track, e.c.d) + e.c.rel, d: RL.lapOf(st.game.track, car.d) * st.game.loop + e.c.d, t: 0, life: 0.45 });
+      else if (e.type === "coin") {
+        st.coinFlashT = st.time;
+        st.fx.push({ kind: "sparkle", x: RL.roadCenter(st.game.track, e.c.d) + e.c.rel, d: RL.lapOf(st.game.track, car.d) * st.game.loop + e.c.d, t: 0, life: 0.45 });
+      }
       else if (e.type === "boost") st.fx.push({ kind: "text", text: "BOOST!", color: "#ffe066", ...at, t: 0, life: 0.9 });
       else if (e.type === "oil") st.fx.push({ kind: "text", text: "SLIP!", color: "#c9b6ff", ...at, t: 0, life: 0.8 });
       else if (e.type === "lap") {
@@ -7554,6 +7557,18 @@
       ctx.fillStyle = "#ffd23f"; ell(ctx, W - pad - 52, pad + bh / 2, 7, 7); ctx.fill();
       ctx.fillStyle = "#e0a400"; ell(ctx, W - pad - 52, pad + bh / 2, 4, 4); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.fillText(String(car.coins), W - pad - 40, pad + bh / 2);
+      // speed earned from coins (+3% each, capped), shown under the coin count
+      if (car.coins > 0) {
+        const bonus = RL.coinSpeed(car) - 1, maxed = bonus >= RL.COIN_BONUS_MAX - 1e-9;
+        const flash = st.coinFlashT != null && st.time - st.coinFlashT < 0.35;
+        const txt = (maxed ? "MAX SPEED +" : "SPEED +") + Math.round(bonus * 100) + "%";
+        ctx.font = `bold ${flash ? 12 : 11}px ${this.font}`;
+        const tw = ctx.measureText(txt).width + 18, ty = pad + bh + 6;
+        ctx.fillStyle = maxed ? "rgba(120,80,0,0.8)" : "rgba(14,16,26,0.62)"; rrect(ctx, W - pad - tw, ty, tw, 22, 11); ctx.fill();
+        ctx.fillStyle = maxed || flash ? "#ffd23f" : "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(txt, W - pad - tw / 2, ty + 11);
+        ctx.font = `bold 14px ${this.font}`;
+      }
       // lap counter, then a progress bar for the whole race (ticks at each lap)
       const game = st.game, lapNow = Math.min(game.laps, RL.lapOf(game.track, car.d) + 1);
       const lapX = pad + 12 + ctx.measureText("0:00.0").width + 14, lapTxt = "LAP " + lapNow + "/" + game.laps;

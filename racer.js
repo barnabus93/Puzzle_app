@@ -145,12 +145,17 @@
       crashT: 0, invT: 0, oilT: 0, boostT: 0, spin: 0, crashes: 0, coins: 0, lap: 0, finished: false };
   }
 
+  // Every coin collected makes the car 3% faster (of its base top speed),
+  // up to COIN_BONUS_MAX so the track stays dodgeable.
+  const COIN_BONUS = 0.03, COIN_BONUS_MAX = 0.45; // 15 coins = +45%
+  function coinSpeed(car) { return 1 + Math.min(car.coins * COIN_BONUS, COIN_BONUS_MAX); }
+
   // One physics tick. input: { targetX } (drag steering) or { steer: -1..1 } (keys).
   function stepCar(car, game, input, dt) {
     const spec = CARS[car.key], track = game.track;
     const center = roadCenter(track, car.d);
     const offRoad = Math.abs(car.x - center) > ROAD_W / 2 - spec.w * 0.25;
-    const top = spec.top * (car.boostT > 0 ? 1.25 : 1) * (offRoad ? 0.6 : 1);
+    const top = spec.top * coinSpeed(car) * (car.boostT > 0 ? 1.25 : 1) * (offRoad ? 0.6 : 1);
     if (car.crashT > 0) {
       car.crashT -= dt; car.spin += dt * 14;
       car.speed = Math.max(0, car.speed - 420 * dt);
@@ -219,7 +224,7 @@
     return 'bronze';
   }
 
-  const api = { ROAD_W, LANES, LANE_W, EDGE, VIEW_W, CARS, CAR_ORDER, OBST, TRACKS, TRACK_ORDER, START_CLEAR, END_CLEAR,
+  const api = { COIN_BONUS, COIN_BONUS_MAX, coinSpeed, ROAD_W, LANES, LANE_W, EDGE, VIEW_W, CARS, CAR_ORDER, OBST, TRACKS, TRACK_ORDER, START_CLEAR, END_CLEAR,
     mulberry, clamp, lapOf, localD, roadCenter, laneX, generate, newCar, stepCar, interact, parTime, medalFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RacerLogic = api;
