@@ -7243,7 +7243,7 @@
     onEvent(e) {
       const st = this.state, car = st.car;
       const at = { x: car.x, d: car.d };
-      if (e.type === "crash") { st.shake = 0.35; st.fx.push({ kind: "stars", ...at, t: 0, life: 0.8 }); st.fx.push({ kind: "text", text: "BUMP!", color: "#ffffff", ...at, t: 0, life: 0.8 }); }
+      if (e.type === "crash") { if (e.lost) { st.bumpFlashT = st.time; st.bumpLost = e.lost; } st.shake = 0.35; st.fx.push({ kind: "stars", ...at, t: 0, life: 0.8 }); st.fx.push({ kind: "text", text: "BUMP!", color: "#ffffff", ...at, t: 0, life: 0.8 }); }
       else if (e.type === "coin") {
         st.coinFlashT = st.time;
         st.fx.push({ kind: "sparkle", x: RL.roadCenter(st.game.track, e.c.d) + e.c.rel, d: RL.lapOf(st.game.track, car.d) * st.game.loop + e.c.d, t: 0, life: 0.45 });
@@ -7557,17 +7557,30 @@
       ctx.fillStyle = "#ffd23f"; ell(ctx, W - pad - 52, pad + bh / 2, 7, 7); ctx.fill();
       ctx.fillStyle = "#e0a400"; ell(ctx, W - pad - 52, pad + bh / 2, 4, 4); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.textAlign = "left"; ctx.fillText(String(car.coins), W - pad - 40, pad + bh / 2);
-      // speed earned from coins (+3% each, capped), shown under the coin count
-      if (car.coins > 0) {
-        const bonus = RL.coinSpeed(car) - 1, maxed = bonus >= RL.COIN_BONUS_MAX - 1e-9;
-        const flash = st.coinFlashT != null && st.time - st.coinFlashT < 0.35;
-        const txt = (maxed ? "MAX SPEED +" : "SPEED +") + Math.round(bonus * 100) + "%";
-        ctx.font = `bold ${flash ? 12 : 11}px ${this.font}`;
-        const tw = ctx.measureText(txt).width + 18, ty = pad + bh + 6;
-        ctx.fillStyle = maxed ? "rgba(120,80,0,0.8)" : "rgba(14,16,26,0.62)"; rrect(ctx, W - pad - tw, ty, tw, 22, 11); ctx.fill();
-        ctx.fillStyle = maxed || flash ? "#ffd23f" : "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(txt, W - pad - tw / 2, ty + 11);
-        ctx.font = `bold 14px ${this.font}`;
+      // speed boost bar under the HUD: one segment per coin's worth (+3%),
+      // bumps knock two segments off (flashing red), gold when full
+      {
+        const segs = RL.COIN_BONUS_MAX / RL.COIN_BONUS, have = (car.bonus || 0) / RL.COIN_BONUS, full = have >= segs;
+        const lostSegs = st.bumpFlashT != null && st.time - st.bumpFlashT < 0.6 ? (st.bumpLost || 0) / RL.COIN_BONUS : 0;
+        const gain = st.coinFlashT != null && st.time - st.coinFlashT < 0.3;
+        const bw = Math.min(210, W * 0.56), bx = W - pad - bw, by = pad + bh + 6, bhh = 22;
+        ctx.fillStyle = full ? "rgba(120,80,0,0.82)" : "rgba(14,16,26,0.62)"; rrect(ctx, bx, by, bw, bhh, 11); ctx.fill();
+        // lightning bolt icon
+        ctx.fillStyle = have > 0 ? "#ffd23f" : "rgba(255,255,255,0.45)";
+        const ix = bx + 10, iy = by + 4;
+        ctx.beginPath(); ctx.moveTo(ix + 7, iy); ctx.lineTo(ix + 1, iy + 8); ctx.lineTo(ix + 5, iy + 8); ctx.lineTo(ix + 3, iy + 14);
+        ctx.lineTo(ix + 10, iy + 5); ctx.lineTo(ix + 6, iy + 5); ctx.lineTo(ix + 8, iy); ctx.closePath(); ctx.fill();
+        const tx0 = bx + 26, tx1 = bx + bw - 9, gapPx = 2, sw = (tx1 - tx0 - gapPx * (segs - 1)) / segs, sy = by + 6, sh = bhh - 12;
+        for (let i = 0; i < segs; i++) {
+          const sx = tx0 + i * (sw + gapPx);
+          if (i < have) {
+            const k = i / (segs - 1);
+            ctx.fillStyle = full ? "#ffd23f" : `hsl(${Math.round(130 - 80 * k)}, 85%, ${gain && i === Math.ceil(have) - 1 ? 85 : 55}%)`;
+          } else if (i < have + lostSegs) {
+            ctx.fillStyle = Math.floor(st.time * 10) % 2 ? "#ff4d5e" : "rgba(255,77,94,0.35)";
+          } else ctx.fillStyle = "rgba(255,255,255,0.16)";
+          ctx.fillRect(sx, sy, sw, sh);
+        }
       }
       // lap counter, then a progress bar for the whole race (ticks at each lap)
       const game = st.game, lapNow = Math.min(game.laps, RL.lapOf(game.track, car.d) + 1);

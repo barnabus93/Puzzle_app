@@ -13,7 +13,8 @@
 //    steering a player uses). It must finish with zero crashes, both when
 //    ignoring boost pads and when deliberately taking every boost it can.
 //    The same is then repeated on random seeds, and again on the real
-//    tracks with every car already at the coin-speed cap (+45%).
+//    tracks with every car already at the coin-speed cap (+45%; coins add 3%,
+//    bumps take 6% away).
 //
 //   node tools/turbo-dash-bot.js [randomSeedsPerTrack=60]
 'use strict';
@@ -126,25 +127,41 @@ function lapResetCheck(game) {
   return { crashes, coins };
 }
 
-// Coins: each one adds 3% of the car's base top speed, capped at +45% (15 coins).
+// Speed boost: each coin adds 3% of the car's base top speed, each bump takes
+// 6% away, never below 0 or above 45%.
 {
   const g = R.generate('meadow');
-  const topAfter = (coins) => {
-    const car = R.newCar(g, 'coupe'); car.coins = coins;
-    for (let f = 0; f < 600; f++) { R.stepCar(car, g, { targetX: R.roadCenter(g.track, car.d) }, DT); }
+  const topAt = (bonus) => {
+    const car = R.newCar(g, 'coupe'); car.bonus = bonus;
+    for (let f = 0; f < 600; f++) R.stepCar(car, g, { targetX: R.roadCenter(g.track, car.d) }, DT);
     return car.speed / R.CARS.coupe.top;
   };
-  const got = [0, 1, 5, 15, 40].map(topAfter);
-  const want = [1, 1.03, 1.15, 1.45, 1.45];
-  const ok = got.every((v, i) => Math.abs(v - want[i]) < 0.005);
-  check(ok, `coin speed bonus: got ${got.map((v) => v.toFixed(3)).join(', ')}, want ${want.join(', ')}`);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  coins speed you up: 0/1/5/15/40 coins -> x${got.map((v) => v.toFixed(2)).join(' / x')}`);
+  const got = [0, 3, 15, 45].map(topAt), want = [1, 1.03, 1.15, 1.45];
+  let ok = got.every((v, i) => Math.abs(v - want[i]) < 0.005);
+  // drive through real coins and into a real obstacle via interact()
+  const pickUp = (start) => {
+    const gg = R.generate('meadow'), c = gg.coins[0], car = R.newCar(gg, 'coupe');
+    car.bonus = start; car.d = c.d - 30; car.x = R.roadCenter(gg.track, c.d) + c.rel; car.speed = 200;
+    for (let f = 0; f < 40; f++) { R.stepCar(car, gg, { targetX: car.x }, DT); if (R.interact(car, gg).some((e) => e.type === 'coin')) break; }
+    return car.bonus;
+  };
+  const bump = (start) => {
+    const gg = R.generate('meadow'), o = gg.obstacles.find((x) => !R.OBST[x.type].slick), car = R.newCar(gg, 'coupe');
+    car.bonus = start; car.d = o.d - 70; car.x = R.roadCenter(gg.track, o.d) + o.rel; car.speed = 200;
+    let lost = null;
+    for (let f = 0; f < 60; f++) { R.stepCar(car, gg, { targetX: car.x }, DT); for (const e of R.interact(car, gg)) if (e.type === 'crash') lost = e.lost; }
+    return [car.bonus, lost];
+  };
+  const coinRes = [pickUp(0), pickUp(30), pickUp(45)], bumpRes = [bump(30), bump(3), bump(0)];
+  ok = ok && coinRes.join() === '3,33,45' && JSON.stringify(bumpRes) === '[[24,6],[0,3],[0,0]]';
+  check(ok, `speed boost: top x${got.map((v) => v.toFixed(3)).join(',')}; coin 0/30/45 -> ${coinRes}; bump 30/3/0 -> ${JSON.stringify(bumpRes)}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  speed boost: +3% per coin (max 45%), -6% per bump (min 0%); +45% boost -> x${got[3].toFixed(2)} top speed`);
 }
 
 // Worst case for dodging: every car already at the coin cap from the start.
 function atCoinCap(fn) {
   const orig = R.newCar;
-  R.newCar = (g, k) => { const c = orig(g, k); c.coins = Math.round(R.COIN_BONUS_MAX / R.COIN_BONUS); return c; };
+  R.newCar = (g, k) => { const c = orig(g, k); c.bonus = R.COIN_BONUS_MAX; return c; };
   try { return fn(); } finally { R.newCar = orig; }
 }
 
@@ -181,7 +198,7 @@ for (const tk of R.TRACK_ORDER) {
     const r = lanes ? atCoinCap(() => drive(g, ck, lanes)) : { finished: false, crashes: -1 };
     capOk = check(r.finished && r.crashes === 0, `${tk}/${ck} at max coin speed: clean finish (crashes=${r.crashes})`) && capOk;
   }
-  console.log(`${capOk ? 'PASS' : 'FAIL'}  all 3 cars still finish clean at max coin speed (+${Math.round(R.COIN_BONUS_MAX * 100)}%)`);
+  console.log(`${capOk ? 'PASS' : 'FAIL'}  all 3 cars still finish clean at max coin speed (+${R.COIN_BONUS_MAX}%)`);
   // random seeds: same rules + every car drives clean
   let seedFails = 0;
   for (let s = 1; s <= SEEDS; s++) {

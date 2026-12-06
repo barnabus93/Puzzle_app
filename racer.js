@@ -142,13 +142,14 @@
 
   function newCar(game, carKey) {
     return { key: carKey, x: roadCenter(game.track, 0), d: 0, speed: 0, vx: 0,
-      crashT: 0, invT: 0, oilT: 0, boostT: 0, spin: 0, crashes: 0, coins: 0, lap: 0, finished: false };
+      crashT: 0, invT: 0, oilT: 0, boostT: 0, spin: 0, crashes: 0, coins: 0, bonus: 0, lap: 0, finished: false };
   }
 
-  // Every coin collected makes the car 3% faster (of its base top speed),
-  // up to COIN_BONUS_MAX so the track stays dodgeable.
-  const COIN_BONUS = 0.03, COIN_BONUS_MAX = 0.45; // 15 coins = +45%
-  function coinSpeed(car) { return 1 + Math.min(car.coins * COIN_BONUS, COIN_BONUS_MAX); }
+  // Speed boost from coins, in whole percent of the car's base top speed:
+  // each coin adds 3, each bump takes 6 away, capped at 45 so the track
+  // stays dodgeable.
+  const COIN_BONUS = 3, BUMP_PENALTY = 6, COIN_BONUS_MAX = 45;
+  function coinSpeed(car) { return 1 + (car.bonus || 0) / 100; }
 
   // One physics tick. input: { targetX } (drag steering) or { steer: -1..1 } (keys).
   function stepCar(car, game, input, dt) {
@@ -199,7 +200,9 @@
         if (car.invT > 0) continue;
         o.hitLap = lap; o.flyT = 0; o.hitDir = Math.sign(roadCenter(track, o.d) + o.rel - car.x) || 1;
         car.crashT = 0.75; car.invT = 1.7; car.speed *= 0.35; car.crashes++;
-        ev.push({ type: 'crash', o });
+        const before = car.bonus || 0;
+        car.bonus = Math.max(0, before - BUMP_PENALTY);
+        ev.push({ type: 'crash', o, lost: before - car.bonus });
       }
       for (const b of game.boosts) {
         if (Math.abs(b.d - ld) > 40 || (b.usedMask & bit)) continue;
@@ -207,7 +210,7 @@
       }
       for (const c of game.coins) {
         if ((c.gotMask & bit) || Math.abs(c.d - ld) > 30) continue;
-        if (near(c, 14, 14)) { c.gotMask |= bit; car.coins++; ev.push({ type: 'coin', c }); }
+        if (near(c, 14, 14)) { c.gotMask |= bit; car.coins++; car.bonus = Math.min(COIN_BONUS_MAX, (car.bonus || 0) + COIN_BONUS); ev.push({ type: 'coin', c }); }
       }
     }
     if (!car.finished && car.d >= game.length) { car.finished = true; ev.push({ type: 'finish' }); }
@@ -224,7 +227,7 @@
     return 'bronze';
   }
 
-  const api = { COIN_BONUS, COIN_BONUS_MAX, coinSpeed, ROAD_W, LANES, LANE_W, EDGE, VIEW_W, CARS, CAR_ORDER, OBST, TRACKS, TRACK_ORDER, START_CLEAR, END_CLEAR,
+  const api = { COIN_BONUS, BUMP_PENALTY, COIN_BONUS_MAX, coinSpeed, ROAD_W, LANES, LANE_W, EDGE, VIEW_W, CARS, CAR_ORDER, OBST, TRACKS, TRACK_ORDER, START_CLEAR, END_CLEAR,
     mulberry, clamp, lapOf, localD, roadCenter, laneX, generate, newCar, stepCar, interact, parTime, medalFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RacerLogic = api;
