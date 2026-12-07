@@ -23,7 +23,7 @@ body{display:flex;align-items:center;justify-content:center;box-sizing:border-bo
 #bezel{grid-area:bezel;background:#24242f;border-radius:10px 10px 40px 10px;padding:8px 10px 20px;display:flex;flex-direction:column;align-items:center}
 #ledrow{align-self:flex-start;display:flex;align-items:center;gap:7px;margin:0 0 8px 2px;color:#6b6b80;font-size:6px;letter-spacing:1px}
 #led{width:7px;height:7px;border-radius:50%;background:#ff2a3d;box-shadow:0 0 6px 2px rgba(255,42,61,.65)}
-#c{display:block;width:320px;height:288px;background:#e0f8d0;image-rendering:pixelated;image-rendering:crisp-edges}
+#c{display:block;width:320px;height:288px;max-width:none;background:#e0f8d0;image-rendering:pixelated;image-rendering:crisp-edges}
 #label{grid-area:label;text-align:center;color:#9a9ab0;font-size:13px;letter-spacing:2px}
 #dpad{grid-area:dpad;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:58px 58px;gap:4px;padding-left:2px}
 #btns{grid-area:btns;position:relative;width:170px;height:124px}
@@ -42,7 +42,7 @@ button{touch-action:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-user
 #backBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #0d0d12}
 #backBtn .short{display:none}
 #help{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;color:#55556a;font:7px/1.6 'Press Start 2P',monospace;pointer-events:none}
-@media (max-width:380px){#c{width:288px;height:259px}#dpad{grid-template-columns:repeat(3,52px);grid-template-rows:52px 52px}.big{width:76px;height:76px}#btns{width:156px;height:114px}}
+@media (max-width:380px){#dpad{grid-template-columns:repeat(3,52px);grid-template-rows:52px 52px}.big{width:76px;height:76px}#btns{width:156px;height:114px}}
 @media (orientation:landscape) and (max-height:560px){
   #housing{grid-template-areas:"dpad bezel btns" "dpad label btns";grid-template-columns:auto auto auto;gap:6px 20px;padding:10px 18px 12px}
   #label{font-size:9px}#help{display:none}
@@ -748,6 +748,29 @@ function render() {
     if (modeT > 60 && (frame >> 5) % 2) textC('PRESS JUMP', 92, 3);
   }
 }
+// Size the screen like Pip's Coin Hop: as big as the space allows (whole
+// device pixels), then step down until the Back to Arcade button is clear.
+const landQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 560px)') : null;
+function fit() {
+  const land = landQ && landQ.matches, dpr = window.devicePixelRatio || 1;
+  let aw, ah;
+  if (land) { aw = window.innerWidth - 2 * 190 - 70; ah = window.innerHeight - 60; }
+  else { aw = Math.min(window.innerWidth - 46, 900); ah = window.innerHeight - 280 - 64 - 16; } // 64: Back button strip, 16: key help line
+  let k = Math.min(aw / VW, ah / VH);
+  k = Math.max(1 / dpr, Math.floor(k * dpr) / dpr);
+  const back = document.getElementById('backBtn'), parts = ['bezel', 'label', 'dpad', 'btns'].map((id) => document.getElementById(id));
+  for (let i = 0; i < 24; i++) {
+    cv.style.width = (VW * k) + 'px'; cv.style.height = (VH * k) + 'px';
+    if (!back || k <= 1 / dpr) break;
+    const a = back.getBoundingClientRect();
+    if (parts.every((el) => { const h = el.getBoundingClientRect(); return a.right + 6 <= h.left || a.bottom + 6 <= h.top || a.left >= h.right || a.top >= h.bottom; })) break;
+    k -= 1 / dpr;
+  }
+}
+addEventListener('resize', fit); addEventListener('orientationchange', fit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+fit();
+
 let last = performance.now(), acc = 0;
 function loop(now) {
   acc = Math.min(acc + (now - last), 100); last = now;
