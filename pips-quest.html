@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0e">
+<title>Pip's Quest</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a children's game
+   IDEA a 4-shade handheld console, same housing as Pip's Coin Hop, now with a sword button
+   PICTURE the game screen itself (160x144, shown at 2x)
+   COLOUR handheld greens #e0f8d0 #88c070 #346856 #081820 on a charcoal shell, pink JUMP, blue SWORD
+   TYPE Press Start 2P for labels; in-game pixel font drawn on canvas
+   LAYOUT portrait: screen on top, d-pad left and two buttons right; landscape: d-pad | screen | buttons */
+html,body{height:100%;margin:0;background:#0a0a0e;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 64px) max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));font-family:'Press Start 2P',ui-monospace,monospace}
+#housing{background:#17171f;border-radius:16px 16px 52px 16px;padding:12px 12px 20px;display:grid;gap:14px;grid-template-areas:"bezel bezel" "label label" "dpad btns";grid-template-columns:auto auto;justify-content:space-between;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.04)}
+#bezel{grid-area:bezel;background:#24242f;border-radius:10px 10px 40px 10px;padding:8px 10px 20px;display:flex;flex-direction:column;align-items:center}
+#ledrow{align-self:flex-start;display:flex;align-items:center;gap:7px;margin:0 0 8px 2px;color:#6b6b80;font-size:6px;letter-spacing:1px}
+#led{width:7px;height:7px;border-radius:50%;background:#ff2a3d;box-shadow:0 0 6px 2px rgba(255,42,61,.65)}
+#c{display:block;width:320px;height:288px;background:#e0f8d0;image-rendering:pixelated;image-rendering:crisp-edges}
+#label{grid-area:label;text-align:center;color:#9a9ab0;font-size:13px;letter-spacing:2px}
+#dpad{grid-area:dpad;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:58px 58px;gap:4px;padding-left:2px}
+#btns{grid-area:btns;position:relative;width:170px;height:124px}
+button{touch-action:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-user-select:none;user-select:none;outline:none;font-family:inherit}
+.pad{border-radius:14px;background:#2c2c38;box-shadow:0 5px 0 #0d0d12;display:flex;align-items:center;justify-content:center}
+.pad svg{width:24px;height:24px;pointer-events:none}
+.pad.on{transform:translateY(4px);box-shadow:0 1px 0 #0d0d12;background:#383848}
+#bL{grid-column:1;grid-row:1}#bR{grid-column:3;grid-row:1}#bD{grid-column:2;grid-row:2}
+.big{position:absolute;width:84px;height:84px;border-radius:50%;font-size:10px;letter-spacing:1px}
+#bS{left:0;bottom:0;background:#3a7bd5;color:#e3efff;box-shadow:0 6px 0 #1b3f78}
+#bJ{right:0;top:0;background:#d6336c;color:#ffe3ec;box-shadow:0 6px 0 #7d1640}
+#bS.on{transform:translateY(5px);box-shadow:0 1px 0 #1b3f78}
+#bJ.on{transform:translateY(5px);box-shadow:0 1px 0 #7d1640}
+#backBtn{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;box-sizing:border-box;background:#24242f;color:#b4b4c8;border-radius:12px;font:9px/1 'Press Start 2P',monospace;letter-spacing:1px;text-decoration:none;box-shadow:0 3px 0 #0d0d12}
+#backBtn svg{width:14px;height:14px}
+#backBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #0d0d12}
+#backBtn .short{display:none}
+#help{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);text-align:center;color:#55556a;font:7px/1.6 'Press Start 2P',monospace;pointer-events:none}
+@media (max-width:380px){#c{width:288px;height:259px}#dpad{grid-template-columns:repeat(3,52px);grid-template-rows:52px 52px}.big{width:76px;height:76px}#btns{width:156px;height:114px}}
+@media (orientation:landscape) and (max-height:560px){
+  #housing{grid-template-areas:"dpad bezel btns" "dpad label btns";grid-template-columns:auto auto auto;gap:6px 20px;padding:10px 18px 12px}
+  #label{font-size:9px}#help{display:none}
+  body{padding-top:8px}
+  #backBtn{padding:0 10px 0 8px;font-size:8px}#backBtn .long{display:none}#backBtn .short{display:inline}
+}
+</style>
+</head>
+<body>
+<a id="backBtn" href="index.html" aria-label="Back to Arcade">
+  <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 L3 5 L6.5 8.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  <span class="long">BACK TO ARCADE</span><span class="short">ARCADE</span>
+</a>
+<div id="housing">
+  <div id="bezel">
+    <div id="ledrow"><span id="led"></span><span>POWER</span></div>
+    <canvas id="c" width="160" height="144" aria-label="Pip's Quest game screen"></canvas>
+  </div>
+  <div id="label">PIP'S QUEST</div>
+  <div id="dpad">
+    <button class="pad" id="bL" type="button" aria-label="Left"><svg viewBox="0 0 10 10"><path d="M7 1 L2 5 L7 9 Z" fill="#9a9ab0"/></svg></button>
+    <button class="pad" id="bR" type="button" aria-label="Right"><svg viewBox="0 0 10 10"><path d="M3 1 L8 5 L3 9 Z" fill="#9a9ab0"/></svg></button>
+    <button class="pad" id="bD" type="button" aria-label="Down"><svg viewBox="0 0 10 10"><path d="M1 3 L5 8 L9 3 Z" fill="#9a9ab0"/></svg></button>
+  </div>
+  <div id="btns">
+    <button class="big" id="bS" type="button" aria-label="Sword">SWORD</button>
+    <button class="big" id="bJ" type="button" aria-label="Jump">JUMP</button>
+  </div>
+</div>
+<div id="help">KEYS: ARROWS MOVE · Z JUMP · X SWORD</div>
+<script>
+{
+'use strict';
+// ---------------------------------------------------------------- basics
+const PAL = ['#e0f8d0', '#88c070', '#346856', '#081820'];
+const T = 8, VW = 160, VH = 144, HUD = 16, ROWS = 16;
+const C = { ACCEL: 0.13, MAXV: 1.25, FRIC: 0.72, GRAV: 0.22, TERM: 4, JUMP_V: -4.3, JUMP_CUT: -1.6, COYOTE: 6, JBUF: 7 };
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function spr(rows, remap) {
+  const h = rows.length, w = rows[0].length, c = mk(w, h), f = mk(w, h), g = c.getContext('2d'), gf = f.getContext('2d');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ch = rows[y][x];
+    if (ch >= '0' && ch <= '3') { const col = PAL[remap ? remap[+ch] : +ch]; g.fillStyle = col; g.fillRect(x, y, 1, 1); gf.fillStyle = col; gf.fillRect(w - 1 - x, y, 1, 1); }
+  }
+  return { c, f, w, h };
+}
+function draw(s, x, y, flip) { ctx.drawImage(flip ? s.f : s.c, Math.round(x), Math.round(y)); }
+function rect(x, y, w, h, col) { ctx.fillStyle = PAL[col]; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+
+// ---------------------------------------------------------------- sprites
+const PIP = ['...3333...', '.33000033.', '.30000003.', '3000030303', '3000030303', '3000100013', '3000003003', '.30000003.', '.33000033.', '...3333...'];
+const FEET = { idle: '..33..33..', w1: '.33...33..', w2: '..33...33.', jump: '33......33' };
+const S = {
+  pip: { idle: spr(PIP.concat([FEET.idle])), w1: spr(PIP.concat([FEET.w1])), w2: spr(PIP.concat([FEET.w2])), jump: spr(PIP.concat([FEET.jump])),
+    duck: spr([PIP[0], PIP[1], PIP[3], PIP[4], PIP[5], PIP[6], PIP[8], PIP[9], FEET.jump]) },
+  slime: spr(['..3333..', '.300003.', '30300303', '30300303', '30000003', '31111113', '.333333.']),
+  slimeUp: spr(['...33...', '..3003..', '.303303.', '.303303.', '.300003.', '31111113', '.333333.']),
+  batA: spr(['3........3', '33..33..33', '.33333333.', '..303303..', '...3333...', '..........']),
+  batB: spr(['..........', '...3333...', '.33333333.', '3330330333', '3..3333..3', '..........']),
+  mole: spr(['...3333...', '..322223..', '.32222223.', '.32022023.', '.32222223.', '.32211223.', '..322223..', '.32222223.', '3222222223', '3222222223', '.32222223.', '..33..33..']),
+  shield: spr(['3333', '3003', '3013', '3113', '3013', '3003', '.33.']),
+  heart: spr(['.33.33.', '3113113', '3111113', '.31113.', '..313..', '...3...']),
+  bigHeart: spr(['.333.333.', '300030113', '300000113', '300001113', '.3001113.', '..31113..', '...313...', '....3....']),
+  key: spr(['.333.', '30003', '30103', '.333.', '..3..', '..33.', '..3..', '..33.']),
+  gem: spr(['...33...', '..3003..', '.300013.', '30001113', '31111223', '.312223.', '..3223..', '...33...']),
+  sign: spr(['33333333', '30000003', '30333303', '30000003', '30333003', '33333333', '...33...', '...33...']),
+  hHeart: spr(['.00.00.', '0000000', '0000000', '.00000.', '..000..', '...0...']),
+  hHeartE: spr(['.22.22.', '2..2..2', '2.....2', '.2...2.', '..2.2..', '...2...']),
+  hGem: spr(['..0..', '.010.', '01110', '01110', '.010.', '..0..']),
+  hKey: spr(['.000.', '0...0', '.000.', '..0..', '..00.', '..0..', '..00.']),
+};
+const ART = {
+  grass: ['33333333', '11011101', '11111111', '21211121', '22222222', '23222322', '22222222', '22322232'],
+  flowers: ['33333333', '11101111', '10111011', '11111111', '21112111', '22222222', '22232222', '22222223'],
+  dirt: ['22222222', '23222322', '22222222', '22232223', '22222222', '32222232', '22222222', '22322222'],
+  brick: ['33333333', '11131111', '22232222', '33333333', '11111131', '22222232', '33333333', '11131111'],
+  stone: ['33333333', '30000013', '30111123', '30111123', '30111123', '30111123', '31222223', '33333333'],
+  caveTop: ['11111111', '21212121', '22222222', '22322232', '22222222', '23222322', '22222222', '22232222'],
+  caveFill: ['22222222', '22322232', '22222222', '32222322', '22222222', '22232223', '22222222', '23222222'],
+  plank: ['33333333', '11211121', '22222222', '33333333', '.3....3.', '.3....3.', '........', '........'],
+  spikes: ['..3...3.', '..3...3.', '.303.303', '.303.303', '30033003', '30033003', '33333333', '22222222'],
+  crack: ['33333333', '30013013', '30131113', '33113123', '30311123', '31132223', '31222323', '33333333'],
+  door: ['33333333', '32222223', '32122123', '32122123', '32222223', '32233223', '32233223', '33333333'],
+  gate: ['33333333', '.3..3..3', '.3..3..3', '.3..3..3', '.3..3..3', '.3..3..3', '.3..3..3', '33333333'],
+};
+const THEMES = {
+  village: { top: ART.grass, fill: ART.dirt, sky: 0 },
+  meadow: { top: ART.flowers, fill: ART.dirt, sky: 0 },
+  woods: { top: ART.grass, fill: ART.dirt, sky: 1 },
+  cave: { top: ART.caveTop, fill: ART.caveFill, sky: 2 },
+  bridge: { top: ART.stone, fill: ART.stone, sky: 0 },
+  tower: { top: ART.brick, fill: ART.brick, sky: 1 },
+};
+const TS = {};
+for (const k in THEMES) TS[k] = { top: spr(THEMES[k].top), fill: spr(THEMES[k].fill) };
+const TILE = { B: spr(ART.stone), C: spr(ART.crack), D: spr(ART.door), G: spr(ART.gate), '=': spr(ART.plank), '^': spr(ART.spikes) };
+
+// ---------------------------------------------------------------- pixel font
+const FONT = {
+  A: ['.###.', '#...#', '#####', '#...#', '#...#'], B: ['####.', '#...#', '####.', '#...#', '####.'], C: ['.####', '#....', '#....', '#....', '.####'],
+  D: ['####.', '#...#', '#...#', '#...#', '####.'], E: ['#####', '#....', '####.', '#....', '#####'], F: ['#####', '#....', '####.', '#....', '#....'],
+  G: ['.####', '#....', '#..##', '#...#', '.####'], H: ['#...#', '#...#', '#####', '#...#', '#...#'], I: ['###', '.#.', '.#.', '.#.', '###'],
+  J: ['..###', '...#.', '...#.', '#..#.', '.##..'], K: ['#...#', '#..#.', '###..', '#..#.', '#...#'], L: ['#....', '#....', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#'], O: ['.###.', '#...#', '#...#', '#...#', '.###.'],
+  P: ['####.', '#...#', '####.', '#....', '#....'], Q: ['.###.', '#...#', '#.#.#', '#..#.', '.##.#'], R: ['####.', '#...#', '####.', '#..#.', '#...#'],
+  S: ['.####', '#....', '.###.', '....#', '####.'], T: ['#####', '..#..', '..#..', '..#..', '..#..'], U: ['#...#', '#...#', '#...#', '#...#', '.###.'],
+  V: ['#...#', '#...#', '#...#', '.#.#.', '..#..'], W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'], X: ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  Y: ['#...#', '.#.#.', '..#..', '..#..', '..#..'], Z: ['#####', '...#.', '..#..', '.#...', '#####'],
+  0: ['.###.', '#..##', '#.#.#', '##..#', '.###.'], 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['####.', '....#', '.###.', '#....', '#####'],
+  3: ['####.', '....#', '.###.', '....#', '####.'], 4: ['#..#.', '#..#.', '#####', '...#.', '...#.'], 5: ['#####', '#....', '####.', '....#', '####.'],
+  6: ['.###.', '#....', '####.', '#...#', '.###.'], 7: ['#####', '....#', '...#.', '..#..', '..#..'], 8: ['.###.', '#...#', '.###.', '#...#', '.###.'],
+  9: ['.###.', '#...#', '.####', '....#', '.###.'], '!': ['#', '#', '#', '.', '#'], "'": ['#', '#', '.', '.', '.'], '.': ['.', '.', '.', '.', '#'],
+  ',': ['.', '.', '.', '#', '#'], '?': ['###.', '...#', '.##.', '....', '.#..'], ':': ['.', '#', '.', '#', '.'], '-': ['...', '...', '###', '...', '...'],
+  '/': ['....#', '...#.', '..#..', '.#...', '#....'], ' ': ['..', '..', '..', '..', '..'],
+  '<': ['..#', '.#.', '#..', '.#.', '..#'], '>': ['#..', '.#.', '..#', '.#.', '#..'],
+};
+const tw = (s, k = 1) => { let w = 0; for (const ch of s) w += ((FONT[ch] || FONT[' '])[0].length + 1) * k; return w - k; };
+function text(s, x, y, col, k = 1) {
+  ctx.fillStyle = PAL[col]; let cx = Math.round(x);
+  for (const ch of s) { const g = FONT[ch] || FONT[' ']; for (let r = 0; r < 5; r++) for (let i = 0; i < g[r].length; i++) if (g[r][i] === '#') ctx.fillRect(cx + i * k, y + r * k, k, k); cx += (g[0].length + 1) * k; }
+}
+const textC = (s, y, col, k = 1) => text(s, (VW - tw(s, k)) / 2, y, col, k);
+function wrap(s, maxW) {
+  const out = []; let line = '';
+  for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (tw(t) > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+
+// ---------------------------------------------------------------- sound
+let actx = null;
+function beep(f, d = 0.08, type = 'square', v = 0.05, slide = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.linearRampToValueAtTime(f + slide, t0 + d);
+    g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + d);
+  } catch (e) { /* no audio */ }
+}
+const SFX = {
+  jump: () => beep(330, 0.1, 'square', 0.04, 220), sword: () => beep(900, 0.06, 'triangle', 0.05, -500),
+  hit: () => beep(160, 0.1, 'square', 0.05, -80), clink: () => beep(1400, 0.05, 'square', 0.03),
+  hurt: () => beep(120, 0.2, 'sawtooth', 0.05, -60), gem: () => { beep(988, 0.06); setTimeout(() => beep(1319, 0.08), 60); },
+  heart: () => { beep(660, 0.08, 'triangle'); setTimeout(() => beep(880, 0.1, 'triangle'), 80); },
+  item: () => [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => beep(n, 0.12, 'triangle', 0.05), i * 110)),
+  door: () => beep(200, 0.25, 'square', 0.04, 200), select: () => beep(700, 0.05, 'square', 0.03),
+};
+
+// ---------------------------------------------------------------- world
+// Tiles: # ground  B stone block  C cracked rock (sword breaks it)  = plank (stand on top)
+// ^ spikes  D locked door  G boss gate.  Things: P start  S sign  s slime  b bat  m shield mole
+// g gem  h heart  H heart container  k cave key  X beetle king  * star crystal
+const AREAS = {
+  village: { name: 'SUNNY VILLAGE', signs: [
+    'HI PIP! PRESS SWORD TO SWING. SLIMES GO POP!',
+    'JUMP UP HERE. THEN HOLD DOWN IN THE AIR TO POINT YOUR SWORD DOWN. BOUNCE ON THE SLIME!',
+    'CRACKED ROCKS BREAK WHEN YOU HIT THEM.',
+    'WALK RIGHT TO START YOUR QUEST!'],
+    rows: [
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................................',
+      '................................C...............',
+      '......................g.........C...............',
+      '....................=====.......C...............',
+      '................................C...............',
+      '................................C.........g.....',
+      '..P.S.......s...S.....s.....S...C.....S.........',
+      '################################################',
+      '################################################',
+      '################################################'] },
+  meadow: { name: 'MOSSY MEADOW', signs: ['BATS SWOOP DOWN. HOLD DOWN TO DUCK, OR SWING AT THEM!'],
+    rows: [
+      '................................................................',
+      '................................................................',
+      '................................................................',
+      '................................................................',
+      '................................................................',
+      '........................................b.......................',
+      '................................................................',
+      '................................................................',
+      '...........gg.....................g.............h...............',
+      '..........====..........g.....................=====.............',
+      '..................................s.............................',
+      '..............................######............................',
+      '..P.S..........s..........s...######................s...........',
+      '####################...######################...################',
+      '####################...######################...################',
+      '####################...######################...################'] },
+  woods: { name: 'WHISPER WOODS', signs: [
+    'SHIELD MOLES! SHIELD UP? DUCK AND STAB LOW. SHIELD DOWN? STAB HIGH. OR BOUNCE ON THEIR HEADS!',
+    'SOMETHING SHINY IS UP IN THE TREES...'],
+    rows: [
+      '........................................................................',
+      '........................................................................',
+      '............................########....................................',
+      '.................................C.H#...................................',
+      '.................................C..#...................................',
+      '.................................C..#.....b.....................b.......',
+      '............................#########...................................',
+      '........................................................................',
+      '........................................................................',
+      '.......................===..............................................',
+      '.............................................==.........................',
+      '..........................................g..........g..................',
+      '..P.S..............m.....S...........................m........g.........',
+      '############################################^^^^########################',
+      '########################################################################',
+      '########################################################################'] },
+  cave: { name: 'CRYSTAL CAVE', signs: ['THE CAVE KEY IS HIDDEN DEEP INSIDE. WATCH FOR BATS!'],
+    rows: [
+      '################################################################',
+      '################################################################',
+      '................................................................',
+      '...................b.....................b......................',
+      '................................................................',
+      '.....................................................b..........',
+      '................................................................',
+      '..............................g.................................',
+      '.............................===...............g................',
+      '...........................................................k....',
+      '..........................................................BBB...',
+      '.......................##.....................######.....BBBBB..',
+      '..P.S.......s..........##..........s.....m....######....BBBBBBB.',
+      '##############################...###############################',
+      '##############################...###############################',
+      '##############################...###############################'] },
+  bridge: { name: 'OLD BRIDGE', signs: ['DON\'T LOOK DOWN! JUMP OVER THE MISSING PLANKS.'],
+    rows: [
+      '........................................................................',
+      '........................................................................',
+      '........................................................................',
+      '........................................................................',
+      '........................................................................',
+      '..............................b.....................b...................',
+      '........................................................................',
+      '.........................g...................g..........................',
+      '........................................................................',
+      '........................................................................',
+      '..P.S.............s..............m...........................g..........',
+      '##########==============...===================...===============########',
+      '##########..................................................############',
+      '##########..................................................############',
+      '##########..................................................############',
+      '##########..................................................############'] },
+  tower: { name: 'BEETLE TOWER', signs: [
+    'A LOCKED DOOR. DO YOU HAVE THE CAVE KEY?',
+    'THE BEETLE KING! BOUNCE ON HIS BACK, OR HIT HIM WHEN HE IS DIZZY.'],
+    rows: [
+      '################################################################',
+      '################################################################',
+      '............#...........................................G.......',
+      '............#...........................................G.......',
+      '............#...........................................G.......',
+      '............#...........................................G.......',
+      '............#.........b.................................G.......',
+      '............#...........................................G.......',
+      '............#.............====..........................G.......',
+      '............#...........................................G.......',
+      '............D...........................................G.......',
+      '............D.........................h.................G.......',
+      '..P.....S...D.......m........m......S.h.........X.......G...*...',
+      '################################################################',
+      '################################################################',
+      '################################################################'] },
+};
+const ORDER = ['village', 'meadow', 'woods', 'cave', 'bridge', 'tower'];
+const NODE = { village: [18, 70], meadow: [46, 50], woods: [76, 70], cave: [96, 104], bridge: [112, 50], tower: [142, 40] };
+const PATHS = [['village', 'meadow'], ['meadow', 'woods'], ['woods', 'cave'], ['woods', 'bridge'], ['bridge', 'tower']];
+const NEEDS = { village: null, meadow: 'village', woods: 'meadow', cave: 'woods', bridge: 'woods', tower: 'bridge' };
+
+// ---------------------------------------------------------------- saved progress
+const fresh = () => ({ cleared: {}, key: false, containers: {}, gems: 0, node: 'village', won: false });
+let save = fresh();
+function load() { try { const v = JSON.parse(localStorage.getItem('pipsquest') || 'null'); if (v && v.cleared) save = Object.assign(fresh(), v); } catch (e) { /* fresh */ } }
+function store() { try { localStorage.setItem('pipsquest', JSON.stringify(save)); } catch (e) { /* ignore */ } }
+const maxHearts = () => 3 + Object.keys(save.containers).length;
+const unlocked = (id) => !NEEDS[id] || !!save.cleared[NEEDS[id]];
+load();
+
+// ---------------------------------------------------------------- input
+// tap[] latches a press until the next game step, so a quick tap is never lost between frames
+const held = { L: false, R: false, D: false, J: false, S: false }, prev = {}, tap = {};
+const pressed = (k) => (held[k] && !prev[k]) || tap[k];
+function bindBtn(id, k) {
+  const el = document.getElementById(id);
+  const on = (e) => { e.preventDefault(); held[k] = true; tap[k] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } };
+  const off = () => { held[k] = false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+bindBtn('bL', 'L'); bindBtn('bR', 'R'); bindBtn('bD', 'D'); bindBtn('bJ', 'J'); bindBtn('bS', 'S');
+const KEYS = { ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R', ArrowDown: 'D', s: 'D', S: 'D', z: 'J', Z: 'J', ' ': 'J', ArrowUp: 'J', w: 'J', W: 'J', Enter: 'J', x: 'S', X: 'S', j: 'S', J: 'S' };
+addEventListener('keydown', (e) => { const k = KEYS[e.key]; if (k) { if (!e.repeat) tap[k] = true; held[k] = true; e.preventDefault(); } });
+addEventListener('keyup', (e) => { const k = KEYS[e.key]; if (k) held[k] = false; });
+cv.addEventListener('pointerdown', () => { if (mode !== 'play') tap.J = true; });
+
+// ---------------------------------------------------------------- area state
+let mode = 'title', modeT = 0, areaId = 'village', grid = [], W = 0, ents = [], parts = [], p = null, camX = 0;
+let msg = null, banner = null, bossAlive = false, killCount = 0, frame = 0;
+const at = (c, r) => (r < 0 || r >= ROWS || c < 0 || c >= W) ? '.' : grid[r][c];
+const SOLID = '#BCDG';
+const solidAt = (c, r) => SOLID.includes(at(c, r));
+
+function enterArea(id) {
+  areaId = id; const A = AREAS[id];
+  W = Math.max(...A.rows.map((r) => r.length));
+  grid = A.rows.map((r) => r.padEnd(W, '.').split(''));
+  ents = []; parts = []; msg = null; banner = { text: A.name, t: 100 }; bossAlive = false; killCount = 0;
+  let si = 0, start = { x: 16, y: 0 };
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < W; c++) {
+    const ch = grid[r][c], x = c * T, y = r * T;
+    if ('PSsbmghHkX*'.includes(ch)) grid[r][c] = '.';
+    if (ch === 'P') start = { x: x + 1, y: y + T - 11 };
+    else if (ch === 'S') ents.push({ k: 'sign', x, y, w: 8, h: 8, i: si++ });
+    else if (ch === 's') ents.push({ k: 'slime', x, y: y + 1, w: 8, h: 7, vx: 0, vy: 0, hp: 1, t: (c * 7) % 50 });
+    else if (ch === 'b') ents.push({ k: 'bat', x, y, w: 10, h: 6, hp: 1, t: 0, awake: false, homeY: y });
+    else if (ch === 'm') ents.push({ k: 'mole', x, y: y - 4, w: 10, h: 12, vx: 0, vy: 0, hp: 2, face: -1, high: true, t: (c * 13) % 60 });
+    else if (ch === 'g') ents.push({ k: 'gem', x, y, w: 8, h: 8 });
+    else if (ch === 'h') ents.push({ k: 'heart', x, y: y + 2, w: 7, h: 6 });
+    else if (ch === 'H' && !save.containers[id]) ents.push({ k: 'bigHeart', x, y, w: 9, h: 8 });
+    else if (ch === 'k' && !save.key) ents.push({ k: 'key', x: x + 1, y, w: 5, h: 8 });
+    else if (ch === 'X') { bossAlive = true; ents.push({ k: 'boss', x: x - 6, y: y - 6, w: 20, h: 14, vx: 0, vy: 0, hp: 6, face: -1, st: 'idle', t: 0, hurt: 0, minX: 37 * T, maxX: 56 * T - 20 }); }
+    else if (ch === '*') ents.push({ k: 'crystal', x, y: y - 6, w: 10, h: 14 });
+  }
+  if (save.key) for (let r = 0; r < ROWS; r++) for (let c = 0; c < W; c++) if (grid[r][c] === 'D') grid[r][c] = '.';
+  p = { x: start.x, y: start.y, w: 8, h: 11, vx: 0, vy: 0, face: 1, ground: false, coy: 0, jbuf: 0, atk: 0, swing: 0, low: false, duck: false,
+    pogo: false, inv: 0, lock: 0, hearts: maxHearts(), safe: { x: start.x, y: start.y }, walkT: 0 };
+  camX = 0; mode = 'play'; modeT = 0;
+}
+
+// ---------------------------------------------------------------- physics
+function moveX(b, dx) {
+  b.x += dx;
+  const top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
+  if (dx > 0) { const c = Math.floor((b.x + b.w - 0.01) / T); for (let r = top; r <= bot; r++) if (solidAt(c, r)) { b.x = c * T - b.w; return true; } }
+  else if (dx < 0) { const c = Math.floor(b.x / T); for (let r = top; r <= bot; r++) if (solidAt(c, r)) { b.x = (c + 1) * T; return true; } }
+  return false;
+}
+function moveY(b, dy) {
+  const oldBot = b.y + b.h; b.y += dy;
+  const l = Math.floor(b.x / T), rr = Math.floor((b.x + b.w - 0.01) / T);
+  if (dy > 0) {
+    const r = Math.floor((b.y + b.h - 0.01) / T);
+    for (let c = l; c <= rr; c++) {
+      const ch = at(c, r);
+      if (SOLID.includes(ch) || (ch === '=' && oldBot <= r * T + 0.01)) { b.y = r * T - b.h; b.vy = 0; return 'ground'; }
+    }
+  } else if (dy < 0) {
+    const r = Math.floor(b.y / T);
+    for (let c = l; c <= rr; c++) if (solidAt(c, r)) { b.y = (r + 1) * T; b.vy = 0; return 'ceil'; }
+  }
+  return null;
+}
+const standable = (c, r) => SOLID.includes(at(c, r)) || at(c, r) === '=';
+function onLedge(b, dir) { const c = Math.floor((dir > 0 ? b.x + b.w + 1 : b.x - 1) / T), r = Math.floor((b.y + b.h + 2) / T); return !standable(c, r); }
+
+function puff(x, y, n, col = 3, sp = 1.2) { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6, life: 22, col }); } }
+function say(t) { msg = { lines: wrap(t, 148), t: 0 }; }
+
+// ---------------------------------------------------------------- player
+function hurt(fromX, dmg = 1) {
+  if (p.inv > 0 || mode !== 'play') return;
+  p.hearts -= dmg; SFX.hurt(); p.inv = 75; p.lock = 14; p.atk = 0;
+  p.vx = (p.x + 4 < fromX ? -1.6 : 1.6); p.vy = -2.4;
+  if (p.hearts <= 0) { mode = 'dizzy'; modeT = 0; }
+}
+function swordBox() {
+  if (p.pogo) return { x: p.x + 2, y: p.y + p.h, w: 4, h: 9, dir: 'down' };
+  if (p.atk <= 0 || p.atk > 11 || p.atk < 2) return null;
+  const y = p.low ? p.y + p.h - 4 : p.y + 3;
+  return { x: p.face > 0 ? p.x + 8 : p.x - 11, y, w: 11, h: 3, dir: 'side' };
+}
+function updatePlayer() {
+  const ctl = p.lock <= 0;
+  if (p.lock > 0) p.lock--;
+  if (p.inv > 0) p.inv--;
+  const dir = ctl ? (held.R ? 1 : 0) - (held.L ? 1 : 0) : 0;
+  const wantDuck = ctl && held.D && p.ground;
+  if (wantDuck !== p.duck) { const nh = wantDuck ? 8 : 11; if (!wantDuck && solidAt(Math.floor((p.x + 1) / T), Math.floor((p.y - 3) / T))) { /* stay ducked under ceiling */ } else { p.y += p.h - nh; p.h = nh; p.duck = wantDuck; } }
+  if (dir) p.face = dir;
+  if (p.duck) p.vx *= 0.7;
+  else if (dir) p.vx = clamp(p.vx + dir * C.ACCEL, -C.MAXV, C.MAXV);
+  else if (ctl) p.vx *= p.ground ? C.FRIC : 0.92;
+  if (pressed('J') && ctl) p.jbuf = C.JBUF; else if (p.jbuf > 0) p.jbuf--;
+  if (p.ground) p.coy = C.COYOTE; else if (p.coy > 0) p.coy--;
+  if (p.jbuf > 0 && p.coy > 0 && !p.duck) { p.vy = C.JUMP_V; p.jbuf = 0; p.coy = 0; SFX.jump(); }
+  if (!held.J && p.vy < C.JUMP_CUT && p.lock <= 0) p.vy = C.JUMP_CUT;
+  p.vy = Math.min(C.TERM, p.vy + C.GRAV);
+  p.pogo = ctl && !p.ground && held.D && p.vy > -1;
+  if (pressed('S') && ctl && p.atk === 0 && !p.pogo) { p.atk = 14; p.swing++; p.low = p.duck; SFX.sword(); }
+  if (p.atk > 0) p.atk--;
+  moveX(p, p.vx);
+  if (p.x < -6) { leaveArea(false); return; }
+  if (p.x > W * T - 2) { leaveArea(true); return; }
+  const res = moveY(p, p.vy); p.ground = res === 'ground';
+  if (p.ground) {
+    const r = Math.floor((p.y + p.h + 1) / T);
+    if (standable(Math.floor(p.x / T), r) && standable(Math.floor((p.x + p.w - 0.01) / T), r)) p.safe = { x: p.x, y: p.y };
+    p.walkT += Math.abs(p.vx);
+  }
+  // spikes
+  const l = Math.floor(p.x / T), rr = Math.floor((p.x + p.w - 0.01) / T), rb = Math.floor((p.y + p.h - 1) / T);
+  for (let c = l; c <= rr; c++) if (at(c, rb) === '^' && p.y + p.h > rb * T + 3) { const fx = p.x + 4 - p.vx * 10; hurt(fx); p.vy = -3.6; }
+  // locked door / signs
+  const dc = Math.floor((p.face > 0 ? p.x + p.w + 1 : p.x - 1) / T), dr = Math.floor((p.y + 4) / T);
+  if (at(dc, dr) === 'D') {
+    if (save.key) { for (let r = 0; r < ROWS; r++) for (let c = 0; c < W; c++) if (grid[r][c] === 'D') { grid[r][c] = '.'; puff(c * T + 4, r * T + HUD + 4, 6, 2); } SFX.door(); say('THE CAVE KEY OPENED THE DOOR!'); }
+    else if (!msg) say('LOCKED! THE KEY IS IN CRYSTAL CAVE.');
+  }
+  // fell in a pit
+  if (p.y > ROWS * T + 8) {
+    p.hearts -= 1; SFX.hurt();
+    if (p.hearts <= 0) { mode = 'dizzy'; modeT = 0; return; }
+    p.x = p.safe.x; p.y = p.safe.y; p.vx = 0; p.vy = 0; p.inv = 75;
+  }
+  // sword vs cracked rock
+  const sb = swordBox();
+  if (sb) {
+    const c0 = Math.floor(sb.x / T), c1 = Math.floor((sb.x + sb.w - 0.01) / T), r0 = Math.floor(sb.y / T), r1 = Math.floor((sb.y + sb.h - 0.01) / T);
+    for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) if (at(c, r) === 'C') {
+      // the whole cracked column crumbles at once
+      let r0c = r, r1c = r; while (at(c, r0c - 1) === 'C') r0c--; while (at(c, r1c + 1) === 'C') r1c++;
+      for (let rr = r0c; rr <= r1c; rr++) { grid[rr][c] = '.'; puff(c * T + 4, rr * T + HUD + 4, 6, 2, 1.4); }
+      SFX.hit();
+      if (sb.dir === 'down') p.vy = -3.4;
+    }
+  }
+}
+function leaveArea(cleared) {
+  if (cleared && !save.cleared[areaId]) { save.cleared[areaId] = true; store(); }
+  save.node = areaId; store(); mode = 'map'; modeT = 0; mapAnim = null;
+}
+
+// ---------------------------------------------------------------- enemies & items
+function damage(e, sb) {
+  if (e.hurt > 0) return;
+  // shield mole blocks a side stab that meets its shield
+  if (e.k === 'mole' && sb.dir === 'side') {
+    const front = (p.x + 4 < e.x + 5) === (e.face < 0);
+    if (front && p.low !== e.high) { SFX.clink(); puff(sb.x + (p.face > 0 ? sb.w : 0), sb.y + HUD, 4, 0, 0.8); p.vx = -p.face * 1.4; e.hurt = 10; return; }
+  }
+  if (e.k === 'boss' && e.st !== 'dizzy' && sb.dir === 'side') {
+    const front = (p.x + 4 < e.x + 10) === (e.face < 0);
+    if (front) { SFX.clink(); puff(sb.x + (p.face > 0 ? sb.w : 0), sb.y + HUD, 4, 0, 0.8); p.vx = -p.face * 1.6; e.hurt = 12; return; }
+  }
+  e.hp--; e.hurt = e.k === 'boss' ? 30 : 12; SFX.hit();
+  if (sb.dir === 'down') { p.vy = -3.9; p.pogoHit = 8; }
+  else e.x += p.face * 3;
+  if (e.hp <= 0) {
+    e.dead = true; puff(e.x + e.w / 2, e.y + e.h / 2 + HUD, 10, 3, 1.4); killCount++;
+    if (e.k === 'boss') {
+      bossAlive = false; SFX.item();
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < W; c++) if (grid[r][c] === 'G') { grid[r][c] = '.'; puff(c * T + 4, r * T + HUD + 4, 3, 2); }
+      say('YOU BEAT THE BEETLE KING! THE GATE IS OPEN.');
+    } else if (killCount % 3 === 0 && p.hearts < maxHearts()) ents.push({ k: 'heart', x: e.x, y: e.y, w: 7, h: 6, vy: -1.5, fall: true });
+  }
+}
+function updateEnts() {
+  const sb = swordBox();
+  for (const e of ents) {
+    if (e.dead) continue;
+    e.t = (e.t || 0) + 1; if (e.hurt > 0) e.hurt--;
+    const enemy = e.k === 'slime' || e.k === 'bat' || e.k === 'mole' || e.k === 'boss';
+    const dx = (p.x + 4) - (e.x + e.w / 2), near = Math.abs(dx) < 96;
+    if (e.k === 'slime') {
+      e.vy = Math.min(C.TERM, e.vy + C.GRAV);
+      const g = moveY(e, e.vy) === 'ground';
+      if (g) { e.vx *= 0.6; if (e.t % 70 === 0) { e.vy = -2.5; e.vx = (near ? Math.sign(dx) : (e.t % 140 ? 1 : -1)) * 0.7; } }
+      if (moveX(e, e.vx)) e.vx = -e.vx;
+      if (e.y > ROWS * T + 8) e.dead = true;
+    } else if (e.k === 'bat') {
+      if (!e.awake && Math.abs(dx) < 60) e.awake = true;
+      if (e.awake) { e.x += Math.sign(dx) * 0.6; e.y += clamp((p.y - 2 - e.y) * 0.03, -0.55, 0.55) + Math.sin(e.t / 9) * 0.5; }
+      else e.y = e.homeY + Math.sin(e.t / 20) * 1.5;
+    } else if (e.k === 'mole') {
+      if (near) e.face = Math.sign(dx) || e.face;
+      e.vy = Math.min(C.TERM, e.vy + C.GRAV); moveY(e, e.vy);
+      if (e.t % 95 === 0) e.high = !e.high;
+      const sp = near && Math.abs(dx) > 14 ? 0.35 * e.face : 0;
+      if (sp && !onLedge(e, e.face)) moveX(e, sp);
+    } else if (e.k === 'boss') updateBoss(e, dx);
+    else if (e.k === 'heart' && e.fall) { e.vy = Math.min(C.TERM, (e.vy || 0) + 0.15); if (moveY(e, e.vy) === 'ground') e.fall = false; }
+    // sword
+    if (enemy && sb && e.hitBy !== p.swing + (sb.dir === 'down' ? 10000 + (p.pogoT || 0) : 0) && overlap(sb, e)) {
+      e.hitBy = p.swing + (sb.dir === 'down' ? 10000 + (p.pogoT || 0) : 0); damage(e, sb);
+      if (sb.dir === 'down') p.pogoT = (p.pogoT || 0) + 1;
+      continue;
+    }
+    if (!overlap(p, e)) continue;
+    if (enemy) { if (!(p.pogoHit > 0)) hurt(e.x + e.w / 2); }
+    else if (e.k === 'gem') { e.dead = true; save.gems++; store(); SFX.gem(); puff(e.x + 4, e.y + 4 + HUD, 6, 1, 0.8); }
+    else if (e.k === 'heart') { e.dead = true; p.hearts = Math.min(maxHearts(), p.hearts + 1); SFX.heart(); }
+    else if (e.k === 'bigHeart') { e.dead = true; save.containers[areaId] = true; store(); p.hearts = maxHearts(); SFX.item(); say('A HEART CONTAINER! YOU CAN HOLD ONE MORE HEART.'); }
+    else if (e.k === 'key') { e.dead = true; save.key = true; store(); SFX.item(); say('YOU FOUND THE CAVE KEY! IT OPENS THE DOOR IN BEETLE TOWER.'); }
+    else if (e.k === 'sign') { if (!msg || msg.sign !== e.i) { say(AREAS[areaId].signs[e.i] || ''); msg.sign = e.i; } }
+    else if (e.k === 'crystal' && !bossAlive) { save.won = true; save.cleared.tower = true; store(); SFX.item(); mode = 'win'; modeT = 0; }
+  }
+  if (p.pogoHit > 0) p.pogoHit--;
+  ents = ents.filter((e) => !e.dead);
+}
+function updateBoss(e, dx) {
+  e.vy = Math.min(C.TERM, e.vy + C.GRAV); moveY(e, e.vy);
+  if (e.st === 'idle') { if (Math.abs(dx) < 110) { e.st = 'walk'; e.t = 0; } return; }
+  if (e.st === 'walk') {
+    e.face = Math.sign(dx) || e.face; const nx = clamp(e.x + e.face * 0.45, e.minX, e.maxX); e.x = nx;
+    if (e.t > 80) { e.st = 'tell'; e.t = 0; }
+  } else if (e.st === 'tell') { if (e.t > 34) { e.st = 'charge'; e.t = 0; } }
+  else if (e.st === 'charge') {
+    e.x += e.face * 2.1;
+    if (e.x <= e.minX || e.x >= e.maxX) { e.x = clamp(e.x, e.minX, e.maxX); e.st = 'dizzy'; e.t = 0; SFX.hit(); puff(e.x + (e.face > 0 ? 20 : 0), e.y + 8 + HUD, 6, 2, 1); }
+  } else if (e.st === 'dizzy') { if (e.t > 120) { e.st = 'walk'; e.t = 0; } }
+}
+
+// ---------------------------------------------------------------- drawing: world
+function drawBg() {
+  const th = THEMES[areaId]; rect(0, HUD, VW, VH - HUD, th.sky);
+  const px = (k) => -Math.floor(camX * k);
+  if (areaId === 'village' || areaId === 'meadow' || areaId === 'bridge') {
+    for (let i = 0; i < 8; i++) { const x = ((i * 70 + px(0.15)) % 560 + 560) % 560 - 40; ctx.fillStyle = PAL[1]; ctx.beginPath(); ctx.ellipse(x, HUD + 100, 46, 26, 0, Math.PI, 0); ctx.fill(); }
+    for (let i = 0; i < 5; i++) { const x = ((i * 90 + px(0.08)) % 450 + 450) % 450 - 30; rect(x, HUD + 14 + (i % 2) * 10, 22, 5, 1); rect(x + 4, HUD + 11 + (i % 2) * 10, 12, 3, 1); }
+    if (areaId === 'village') for (let i = 0; i < 6; i++) {
+      const x = ((i * 74 + px(0.4)) % 444 + 444) % 444 - 30, y = HUD + 76;
+      rect(x, y, 22, 28, 2); ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 11, y - 12); ctx.lineTo(x + 25, y); ctx.fill();
+      rect(x + 8, y + 16, 6, 12, 3); rect(x + 3, y + 6, 5, 5, 0);
+    }
+    if (areaId === 'bridge') { for (let x = 0; x < VW; x += 8) rect(x, HUD + 118 + ((x / 8 + Math.floor(frame / 20)) % 2), 6, 1, 1); rect(0, HUD + 122, VW, 6, 1); }
+  } else if (areaId === 'woods') {
+    for (let i = 0; i < 9; i++) { const x = ((i * 46 + px(0.35)) % 414 + 414) % 414 - 20; rect(x, HUD, 10, 104, 2); ctx.fillStyle = PAL[2]; ctx.beginPath(); ctx.arc(x + 5, HUD + 6, 22, 0, Math.PI * 2); ctx.fill(); }
+  } else if (areaId === 'cave') {
+    for (let i = 0; i < 12; i++) { const x = ((i * 31 + px(0.3)) % 372 + 372) % 372 - 10; ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.moveTo(x, HUD + 16); ctx.lineTo(x + 8, HUD + 16); ctx.lineTo(x + 4, HUD + 26 + (i % 3) * 6); ctx.fill(); }
+    for (let i = 0; i < 6; i++) { const x = ((i * 61 + px(0.3)) % 366 + 366) % 366; rect(x, HUD + 60 + (i % 3) * 14, 2, 2, 1); }
+  } else if (areaId === 'tower') {
+    for (let y = HUD; y < VH; y += 8) for (let x = -16; x < VW + 16; x += 16) rect(((x + ((y / 8) % 2) * 8 + px(0.5)) % 176 + 176) % 176 - 16, y, 15, 7, 2);
+    for (let i = 0; i < 6; i++) { const x = ((i * 80 + px(0.5)) % 480 + 480) % 480 - 20; rect(x, HUD + 40, 10, 16, 3); ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.arc(x + 5, HUD + 40, 5, Math.PI, 0); ctx.fill(); }
+  }
+}
+function drawTiles() {
+  const c0 = Math.floor(camX / T), c1 = c0 + 21;
+  for (let r = 0; r < ROWS; r++) for (let c = c0; c <= c1; c++) {
+    const ch = at(c, r); if (ch === '.') continue;
+    const x = c * T - camX, y = r * T + HUD;
+    if (ch === '#') draw(at(c, r - 1) === '#' ? TS[areaId].fill : TS[areaId].top, x, y);
+    else if (TILE[ch]) draw(TILE[ch], x, y);
+  }
+}
+function drawBoss(e, x, y) {
+  const flash = e.hurt > 0 && Math.floor(e.hurt / 3) % 2, body = flash ? 0 : 2, f = e.face;
+  const shake = e.st === 'tell' ? (frame % 4 < 2 ? -1 : 1) : 0; x += shake;
+  ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.ellipse(x + 10, y + 7, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PAL[body]; ctx.beginPath(); ctx.ellipse(x + 10, y + 7, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+  rect(x + 10, y + 1, 1, 12, 3); rect(x + 5, y + 3, 3, 2, 1); rect(x + 13, y + 3, 3, 2, 1);
+  const hx = f < 0 ? x - 4 : x + 17; rect(hx, y + 5, 7, 6, 3); rect(hx + 1, y + 6, 5, 4, flash ? 0 : 1);
+  rect(f < 0 ? hx + 1 : hx + 4, y + 7, 2, 2, 3);
+  rect(f < 0 ? hx - 4 : hx + 6, y + 3, 5, 2, 3); rect(f < 0 ? hx - 4 : hx + 9, y + 1, 2, 2, 3);
+  for (let i = 0; i < 3; i++) rect(x + 4 + i * 5, y + 13, 2, 2 + ((frame >> 3) + i) % 2, 3);
+  if (e.st === 'dizzy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; rect(x + 10 + Math.cos(a) * 9, y - 4 + Math.sin(a) * 2, 2, 2, 3); }
+  if (e.st === 'tell') rect(x + 9, y - 8, 2, 5, 3), rect(x + 9, y - 2, 2, 1, 3);
+}
+function drawEnts() {
+  for (const e of ents) {
+    const x = e.x - camX, y = e.y + HUD;
+    if (x < -24 || x > VW + 24) continue;
+    if (e.hurt > 0 && e.k !== 'boss' && Math.floor(e.hurt / 2) % 2) continue;
+    if (e.k === 'sign') draw(S.sign, x, y);
+    else if (e.k === 'slime') draw(e.vy < -0.5 ? S.slimeUp : S.slime, x, y);
+    else if (e.k === 'bat') draw((e.t >> 3) % 2 ? S.batA : S.batB, x, y);
+    else if (e.k === 'mole') { draw(S.mole, x, y, e.face > 0); draw(S.shield, e.face > 0 ? x + 8 : x - 2, y + (e.high ? 1 : 5)); }
+    else if (e.k === 'gem') draw(S.gem, x, y + Math.round(Math.sin(frame / 10 + e.x) * 1));
+    else if (e.k === 'heart') draw(S.heart, x, y);
+    else if (e.k === 'bigHeart') { draw(S.bigHeart, x, y + Math.round(Math.sin(frame / 12))); if ((frame >> 4) % 2) rect(x + 9, y - 2, 1, 1, 3); }
+    else if (e.k === 'key') draw(S.key, x, y + Math.round(Math.sin(frame / 10)));
+    else if (e.k === 'boss') drawBoss(e, x, y);
+    else if (e.k === 'crystal') {
+      const glow = bossAlive ? 2 : ((frame >> 3) % 2 ? 0 : 1);
+      ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.moveTo(x + 5, y); ctx.lineTo(x + 10, y + 6); ctx.lineTo(x + 5, y + 14); ctx.lineTo(x, y + 6); ctx.fill();
+      ctx.fillStyle = PAL[glow]; ctx.beginPath(); ctx.moveTo(x + 5, y + 2); ctx.lineTo(x + 8, y + 6); ctx.lineTo(x + 5, y + 12); ctx.lineTo(x + 2, y + 6); ctx.fill();
+    }
+  }
+}
+function drawSword(x, y, dir) {
+  if (dir === 'down') { rect(x - 1, y, 3, 10, 3); rect(x, y + 1, 1, 8, 0); rect(x - 2, y - 1, 5, 2, 2); return; }
+  const len = 10, sx = dir > 0 ? x : x - len;
+  rect(sx, y - 1, len, 3, 3); rect(sx + 1, y, len - 2, 1, 0); rect(dir > 0 ? x - 2 : x, y - 2, 2, 5, 2);
+}
+function drawPlayer() {
+  if (p.inv > 0 && (p.inv >> 2) % 2 && mode === 'play') return;
+  const x = p.x - camX - 1, y = p.y + HUD, flip = p.face < 0;
+  const s = p.duck ? S.pip.duck : !p.ground ? S.pip.jump : Math.abs(p.vx) > 0.2 ? ((p.walkT >> 3) % 2 ? S.pip.w1 : S.pip.w2) : S.pip.idle;
+  // little round shield on the back hand
+  rect(flip ? x + 8 : x - 1, y + (p.duck ? 2 : 4), 3, 5, 3); rect(flip ? x + 9 : x, y + (p.duck ? 3 : 5), 1, 3, 1);
+  draw(s, x, y + (p.duck ? 0 : 0), flip);
+  if (p.pogo) drawSword(x + 5, y + p.h, 'down');
+  else if (p.atk > 1 && p.atk <= 11) drawSword(flip ? x : x + 10, p.low ? y + p.h - 3 : y + 4, p.face);
+  else { const hx = flip ? x - 1 : x + 9; rect(hx, y + 1, 2, 7, 3); rect(hx + (flip ? 0 : 0), y + 2, 1, 5, 0); rect(hx - 1, y + 7, 4, 1, 2); }
+}
+function drawHud() {
+  rect(0, 0, VW, HUD, 3);
+  for (let i = 0; i < maxHearts(); i++) draw(i < p.hearts ? S.hHeart : S.hHeartE, 4 + i * 9, 5);
+  draw(S.hGem, 98, 5); text(String(save.gems), 106, 6, 0);
+  if (save.key) draw(S.hKey, 126, 4);
+  // mini map: one block per area, filled when cleared, outlined where you are
+  ORDER.forEach((id, i) => { const mx = 136 + (i % 3) * 7, my = 3 + Math.floor(i / 3) * 6; rect(mx, my, 5, 4, save.cleared[id] ? 1 : 2); if (id === areaId && (frame >> 4) % 2) rect(mx + 1, my + 1, 3, 2, 0); });
+}
+function drawMsg() {
+  if (!msg) return;
+  const h = msg.lines.length * 8 + 6; rect(2, HUD + 2, VW - 4, h, 3); rect(3, HUD + 3, VW - 6, h - 2, 0);
+  msg.lines.forEach((l, i) => text(l, 7, HUD + 6 + i * 8, 3));
+}
+function drawParts() { for (const q of parts) rect(q.x - camX, q.y, 2, 2, q.col); }
+
+// ---------------------------------------------------------------- screens
+let mapAnim = null;
+function drawIcon(id, x, y, open) {
+  rect(x - 8, y - 8, 16, 16, 3); rect(x - 7, y - 7, 14, 14, open ? 0 : 2);
+  if (!open) { text('?', x - 2, y - 2, 1); return; }
+  ctx.fillStyle = PAL[3];
+  if (id === 'village') { ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.fill(); rect(x - 4, y, 8, 5, 2); rect(x - 1, y + 2, 2, 3, 3); }
+  else if (id === 'meadow') { rect(x - 1, y - 1, 2, 7, 2); for (let a = 0; a < 5; a++) rect(x - 1 + Math.round(Math.cos(a * 1.26) * 3), y - 4 + Math.round(Math.sin(a * 1.26) * 3), 2, 2, 3); rect(x - 1, y - 4, 2, 2, 1); }
+  else if (id === 'woods') { ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.lineTo(x, y - 7); ctx.lineTo(x + 6, y + 2); ctx.fill(); rect(x - 1, y + 2, 2, 4, 2); }
+  else if (id === 'cave') { ctx.beginPath(); ctx.arc(x, y + 5, 6, Math.PI, 0); ctx.fill(); rect(x - 2, y + 1, 4, 4, 1); }
+  else if (id === 'bridge') { rect(x - 7, y, 14, 2, 3); for (let i = -6; i <= 6; i += 3) rect(x + i, y + 2, 1, 4, 2); rect(x - 7, y - 3, 1, 3, 3); rect(x + 6, y - 3, 1, 3, 3); }
+  else if (id === 'tower') { rect(x - 3, y - 4, 6, 10, 2); rect(x - 4, y - 6, 2, 2, 3); rect(x - 1, y - 6, 2, 2, 3); rect(x + 2, y - 6, 2, 2, 3); rect(x - 1, y + 2, 2, 4, 3); }
+  if (save.cleared[id]) { rect(x + 4, y - 9, 6, 6, 3); rect(x + 5, y - 8, 4, 4, 1); }
+}
+function drawMap() {
+  rect(0, 0, VW, VH, 1);
+  for (let i = 0; i < 40; i++) rect((i * 37) % VW, 20 + (i * 53) % 110, 2, 1, 2);
+  for (const [a, b] of PATHS) {
+    const [x0, y0] = NODE[a], [x1, y1] = NODE[b], open = unlocked(b);
+    for (let t = 0; t <= 1; t += 0.06) rect(x0 + (x1 - x0) * t - 1, y0 + (y1 - y0) * t - 1, 3, 3, open ? 0 : 2);
+  }
+  for (const id of ORDER) drawIcon(id, NODE[id][0], NODE[id][1], unlocked(id));
+  let [px, py] = NODE[save.node];
+  if (mapAnim) { const k = Math.min(1, mapAnim.t / 16), [ax, ay] = NODE[mapAnim.from]; px = ax + (px - ax) * k; py = ay + (py - ay) * k; }
+  draw(S.pip.idle, px - 5, py - 20 + (mapAnim ? -Math.sin(Math.min(1, mapAnim.t / 16) * Math.PI) * 4 : Math.round(Math.sin(frame / 12))));
+  rect(0, 0, VW, HUD, 3);
+  for (let i = 0; i < maxHearts(); i++) draw(S.hHeart, 4 + i * 9, 5);
+  draw(S.hGem, 98, 5); text(String(save.gems), 106, 6, 0); if (save.key) draw(S.hKey, 126, 4);
+  rect(0, VH - 22, VW, 22, 3);
+  textC(AREAS[save.node].name, VH - 18, 0);
+  textC(save.node === 'tower' && !save.key ? 'NEEDS THE CAVE KEY' : '< > CHOOSE   JUMP: GO', VH - 9, 1);
+}
+function drawTitle() {
+  rect(0, 0, VW, VH, 0);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = PAL[1]; ctx.beginPath(); ctx.ellipse(i * 54, 112, 44, 24, 0, Math.PI, 0); ctx.fill(); }
+  rect(0, 112, VW, 32, 2); for (let x = 0; x < VW; x += 8) draw(TS.village.top, x, 112);
+  textC("PIP'S", 18, 3, 2); textC('QUEST', 34, 3, 3);
+  // Pip, big, sword raised
+  ctx.save(); ctx.translate(64, 64); ctx.scale(3, 3); ctx.drawImage(S.pip.idle.c, 0, 0); ctx.restore();
+  rect(96, 46, 6, 30, 3); rect(98, 48, 2, 26, 0); rect(92, 74, 14, 4, 2); rect(97, 78, 4, 8, 3);
+  rect(56, 74, 9, 14, 3); rect(58, 76, 5, 10, 1);
+  if ((frame >> 5) % 2) textC('PRESS JUMP', 124, 0);
+  if (Object.keys(save.cleared).length) textC('SWORD: NEW GAME', 134, 1);
+}
+function drawBanner() {
+  if (!banner || banner.t <= 0) return;
+  const w = tw(banner.text) + 12; rect((VW - w) / 2, 60, w, 13, 3); textC(banner.text, 64, 0);
+}
+
+// ---------------------------------------------------------------- main loop
+function step() {
+  frame++; modeT++;
+  if (mode === 'title') {
+    if (pressed('J')) { SFX.select(); mode = 'map'; modeT = 0; }
+    else if (pressed('S') && Object.keys(save.cleared).length) { save = fresh(); store(); SFX.select(); mode = 'map'; modeT = 0; }
+  } else if (mode === 'map') {
+    if (mapAnim) { if (++mapAnim.t > 16) mapAnim = null; }
+    else {
+      const i = ORDER.indexOf(save.node), d = pressed('R') ? 1 : pressed('L') ? -1 : 0;
+      if (d) { for (let j = i + d; j >= 0 && j < ORDER.length; j += d) if (unlocked(ORDER[j])) { mapAnim = { from: save.node, t: 0 }; save.node = ORDER[j]; SFX.select(); store(); break; } }
+      else if ((pressed('J') || pressed('S')) && modeT > 10) { SFX.select(); enterArea(save.node); }
+    }
+  } else if (mode === 'play') {
+    updatePlayer();
+    if (mode === 'play') updateEnts();
+    camX = clamp(p.x - 72, 0, Math.max(0, W * T - VW));
+    if (msg) { msg.t++; const sNear = msg.sign !== undefined && ents.some((e) => e.k === 'sign' && e.i === msg.sign && Math.abs(e.x - p.x) < 30); if (msg.sign !== undefined ? !sNear : msg.t > 170) msg = null; }
+    if (banner) banner.t--;
+  } else if (mode === 'dizzy') { if (modeT > 110) enterArea(areaId); }
+  else if (mode === 'win') { if (modeT > 60 && (pressed('J') || pressed('S'))) { mode = 'map'; modeT = 0; } }
+  for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.08; q.life--; }
+  parts = parts.filter((q) => q.life > 0);
+  for (const k in held) { prev[k] = held[k]; tap[k] = false; }
+}
+function render() {
+  if (mode === 'title') return drawTitle();
+  if (mode === 'map') return drawMap();
+  drawBg(); drawTiles(); drawEnts(); drawPlayer(); drawParts(); drawHud(); drawMsg(); drawBanner();
+  if (mode === 'dizzy') { rect(20, 54, 120, 30, 3); textC('PIP GOT DIZZY!', 60, 0); textC('TRY THIS AREA AGAIN', 72, 1); }
+  if (mode === 'win') {
+    rect(8, 34, 144, 70, 3); rect(10, 36, 140, 66, 0);
+    textC('YOU FOUND THE', 44, 3); textC('STAR CRYSTAL!', 54, 3, 1);
+    textC('GEMS: ' + save.gems, 70, 2); textC('HEARTS: ' + maxHearts(), 80, 2);
+    if (modeT > 60 && (frame >> 5) % 2) textC('PRESS JUMP', 92, 3);
+  }
+}
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc = Math.min(acc + (now - last), 100); last = now;
+  while (acc >= 1000 / 60) { if (!window.__quest.paused) step(); acc -= 1000 / 60; }
+  render(); requestAnimationFrame(loop);
+}
+window.__quest = { get state() { return { mode, areaId, p, ents, save, grid, camX, bossAlive }; }, enterArea, held, step, paused: false };
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
