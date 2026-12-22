@@ -1,78 +1,127 @@
-# Unblock Puzzle
+# Brain Arcade
 
-A tiny, mobile-first, static web app for playing Rush Hour / Unblock Me style
-puzzles. Every page load picks a fresh puzzle at the selected difficulty
-(Simple / Moderate / Difficult), and the number of puzzles completed is kept
-on the device in `localStorage`.
+Free browser games for phones, tablets and computers. No ads, no accounts, no
+downloads. Open the page and play.
 
-No build step, no dependencies — four files (`index.html`, `styles.css`,
-`app.js`, `puzzles.js`) plus this README.
+Everything is plain HTML, CSS and JavaScript: no framework, no build step, no
+dependencies, and no requests to other sites.
 
-## How to play
+## The games
 
-Drag any block along its axis — horizontal blocks slide left/right, vertical
-blocks slide up/down. Slide the red block out through the gap on the right
-edge to solve the puzzle.
+**Puzzle**
 
-- Tap the gear icon to change difficulty or reset the completed counter.
-- Tap **New Puzzle** at any time for a fresh board.
-- Tap **Next puzzle** on the win screen to continue.
+| Game | What you do |
+| --- | --- |
+| Sliding Blocks | Slide blocks out of the way to free the red one |
+| Arrow Escape | Tap arrow pieces off the board so the red one can leave |
+| One Fill Line | Draw one line through every empty square |
+| Pipe Flow | Turn pipes to connect the tap to the barrel |
+| Pip's Coin Hop | Run, jump and collect coins through 5 levels |
 
-## Run locally
+**Action**
+
+| Game | What you do |
+| --- | --- |
+| Hen Crossing | Get the hen across the road and the river |
+| Bubble Blast | Aim, shoot and match 3 or more bubbles |
+| Space Ranger | Steer an auto-firing ship through the solar system |
+| Turbo Dash | Race 3 vehicles on 4 tracks, dodging obstacles |
+| Sir Blob & The Medieval Monsters | Win battles by solving math problems (grades 1-3) |
+| Pip's Quest | Explore 6 areas with a sword and beat the Beetle King |
+
+**Versus**
+
+| Game | What you do |
+| --- | --- |
+| Robot Arena | Fight the computer as a robot or a spaceship |
+| Tank Duel | Trade shots with the computer or a friend on the same device |
+
+Soccer Challenge is also in the code but hidden from the menu. To bring it
+back, uncomment its tile in `index.html`.
+
+## Run it locally
 
 ```sh
 # From the repo root
 python3 -m http.server 8000
-# Then open http://localhost:8000 in a browser
+# Then open http://localhost:8000
 ```
 
-You can also open `index.html` directly from the filesystem — it has no
-external resources.
+You can also open `index.html` straight from the filesystem.
 
-## Host it for free (so you can bookmark it)
+## Host it for free
 
-This repo is ready for **GitHub Pages**:
+The repo works as-is on any static host. For **GitHub Pages**:
 
-1. Push the repo to GitHub.
-2. In the repo settings → **Pages**, set the source to the branch containing
-   these files, folder `/ (root)`.
-3. GitHub will publish it at `https://<your-user>.github.io/<repo>/`.
-4. Bookmark that URL on the phone/tablet. Every load is a new puzzle.
+1. In the repo settings, open **Pages**.
+2. Set the source to the branch containing these files, folder `/ (root)`.
+3. GitHub publishes it at `https://<your-user>.github.io/<repo>/`.
 
-## How difficulty works
+## What's in the repo
 
-Difficulty is calibrated by the **true minimum number of slides required to
-solve** (verified by a full BFS solver):
+| File | What it holds |
+| --- | --- |
+| `index.html` | The menu, plus a screen for each built-in game |
+| `app.js` | Menu, navigation, saving, and the built-in games |
+| `racer.js` | Turbo Dash rules and tracks, with no drawing code |
+| `styles.css` | Shared styles for the menu, the built-in games and Sir Blob |
+| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html` | Games that are their own page |
+| `puzzles.js`, `arrow-puzzles.js`, `onefill-puzzles.js` | Generated puzzles (don't edit by hand) |
+| `fonts/` | The Press Start 2P pixel font, served from here |
+| `tools/` | Puzzle generators and test bots (Node.js, not needed to play) |
 
-| Setting    | Min solution length |
-| ---------- | ------------------- |
-| Simple     | 5 – 8 moves         |
-| Moderate   | 9 – 13 moves        |
-| Difficult  | 14 – 24 moves       |
+### Adding a game
 
-The app ships with a curated pool of 30 puzzles per difficulty (90 total) in
-`puzzles.js`, each with a pre-computed, verified minimum solution length. On
-every load the app just picks one at random from the pool matching the
-current difficulty, so there is no runtime generation cost — the page is
-ready to play instantly.
+Prefer a separate page, like `pips-quest.html`, so a change to one game can't
+break the others. Give it a link back to `index.html`, then add a tile to the
+menu in `index.html`:
 
-### Regenerating the puzzle pool
+```html
+<a class="game-tile" href="my-game.html" data-category="action">
+  <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">...</svg>
+  <span class="tile-label">MY GAME</span>
+</a>
+```
 
-The puzzles are produced offline by `tools/generate-puzzles.js`, which builds
-random 6×6 boards, fully enumerates each board's reachable state-space, and
-runs a multi-source BFS from all solved states in that component to compute
-the true minimum-moves-to-solve for every position. States whose true depth
-falls in the target range are collected until each tier has 30 entries.
+`data-category` is the menu tab: `puzzle`, `action` or `versus`.
+
+## Puzzles and difficulty
+
+Sliding Blocks, Arrow Escape and One Fill Line each ship with 90 pre-made
+puzzles, 30 per difficulty. Pipe Flow builds a new board each time.
+
+Sliding Blocks difficulty is the true minimum number of slides needed, found by
+an exhaustive search:
+
+| Setting | Fewest slides to solve |
+| --- | --- |
+| Simple | 5-8 |
+| Moderate | 9-12 |
+| Difficult | 14-24 |
+
+To make a new set (each command overwrites its puzzle file):
 
 ```sh
-# Re-generate puzzles.js (takes 1–3 min total)
-node tools/generate-puzzles.js --budget 60000
+node tools/generate-puzzles.js --budget 60000        # puzzles.js
+node tools/generate-arrow-puzzles.js --budget 60000  # arrow-puzzles.js
+node tools/generate-onefill-puzzles.js               # onefill-puzzles.js
 ```
+
+## Tests
+
+Two bots check that levels can be finished, using the games' own code:
+
+```sh
+node tools/turbo-dash-bot.js          # every track with every vehicle
+node tools/pips-coin-hop-bot.js 1     # one level (1-5)
+node tools/pips-coin-hop-bot.js all   # every level; can take over 9 minutes
+```
+
+The other games have no automated tests.
 
 ## What's stored on the device
 
-- `puzzle.completedCount` — total puzzles solved
-- `puzzle.difficulty` — currently selected difficulty
-- `puzzle.version` — storage schema version
-
-Everything is local to the browser; nothing is sent anywhere.
+Progress and settings (difficulty, completed counts, unlocked levels, best
+results) are kept in the browser's `localStorage`. Nothing is sent anywhere.
+Clearing the browser's site data erases them, and they don't follow you to
+another device.
