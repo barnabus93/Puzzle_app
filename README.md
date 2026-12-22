@@ -8,33 +8,41 @@ dependencies, and no requests to other sites.
 
 ## The games
 
-**Puzzle**
+The menu groups the games into four sections. Every game has its own link, so you
+can send someone straight to it: add the link below to the site's address.
 
-| Game | What you do |
-| --- | --- |
-| Sliding Blocks | Slide blocks out of the way to free the red one |
-| Arrow Escape | Tap arrow pieces off the board so the red one can leave |
-| One Fill Line | Draw one line through every empty square |
-| Pipe Flow | Turn pipes to connect the tap to the barrel |
-| Pip's Coin Hop | Run, jump and collect coins through 5 levels |
+**Puzzles**
 
-**Action**
+| Game | What you do | Link |
+| --- | --- | --- |
+| Sliding Blocks | Slide blocks out of the way to free the red one | `#sliding-blocks` |
+| Arrow Escape | Tap arrow pieces off the board so the red one can leave | `#arrow-escape` |
+| One Fill Line | Draw one line through every empty square | `#one-fill-line` |
+| Pipe Flow | Turn pipes to connect the tap to the barrel | `#pipe-flow` |
 
-| Game | What you do |
-| --- | --- |
-| Hen Crossing | Get the hen across the road and the river |
-| Bubble Blast | Aim, shoot and match 3 or more bubbles |
-| Space Ranger | Steer an auto-firing ship through the solar system |
-| Turbo Dash | Race 3 vehicles on 4 tracks, dodging obstacles |
-| Sir Blob & The Medieval Monsters | Win battles by solving math problems (grades 1-3) |
-| Pip's Quest | Explore 6 areas with a sword and beat the Beetle King |
+**Adventures**
 
-**Versus**
+| Game | What you do | Link |
+| --- | --- | --- |
+| Pip's Coin Hop | Run, jump and collect coins through 5 levels | `pips-coin-hop.html` |
+| Pip's Quest | Explore 6 areas with a sword and beat the Beetle King | `pips-quest.html` |
+| Sir Blob & The Medieval Monsters | Win battles by solving math problems (grades 1-3) | `sir-blob.html` |
 
-| Game | What you do |
-| --- | --- |
-| Robot Arena | Fight the computer as a robot or a spaceship |
-| Tank Duel | Trade shots with the computer or a friend on the same device |
+**Quick Action**
+
+| Game | What you do | Link |
+| --- | --- | --- |
+| Hen Crossing | Get the hen across the road and the river | `#hen-crossing` |
+| Bubble Blast | Aim, shoot and match 3 or more bubbles | `#bubble-blast` |
+| Space Ranger | Steer an auto-firing ship through the solar system | `#space-ranger` |
+| Turbo Dash | Race 3 vehicles on 4 tracks, dodging obstacles | `#turbo-dash` |
+
+**Battles**
+
+| Game | What you do | Link |
+| --- | --- | --- |
+| Robot Arena | Fight the computer as a robot or a spaceship | `#robot-arena` |
+| Tank Duel | Trade shots with the computer or a friend on the same device | `#tank-duel` |
 
 Soccer Challenge is also in the code but hidden from the menu. To bring it
 back, uncomment its tile in `index.html`.
@@ -74,30 +82,37 @@ The repo works as-is on any static host. For **GitHub Pages**:
 
 Prefer a separate page, like `pips-quest.html`, so a change to one game can't
 break the others. Give it a link back to `index.html`, then add a tile to the
-menu in `index.html`:
+right section of the menu in `index.html`:
 
 ```html
-<a class="game-tile" href="my-game.html" data-category="action">
+<a class="game-tile" href="my-game.html">
   <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">...</svg>
-  <span class="tile-label">MY GAME</span>
+  <span class="tile-text">
+    <span class="tile-label">MY GAME</span>
+    <span class="tile-desc">What you do, in a few words</span>
+  </span>
 </a>
 ```
 
-`data-category` is the menu tab: `puzzle`, `action` or `versus`.
+For a game built into `app.js`, use `<button type="button" data-game="name">`
+instead and add its link to `GAME_LINKS` in `app.js`.
 
 ## Puzzles and difficulty
 
 Sliding Blocks, Arrow Escape and One Fill Line each ship with 90 pre-made
 puzzles, 30 per difficulty. Pipe Flow builds a new board each time.
 
+New players start on Easy. In the code the levels are named `simple`, `moderate`
+and `difficult`.
+
 Sliding Blocks difficulty is the true minimum number of slides needed, found by
 an exhaustive search:
 
 | Setting | Fewest slides to solve |
 | --- | --- |
-| Simple | 5-8 |
-| Moderate | 9-12 |
-| Difficult | 14-24 |
+| Easy | 5-8 |
+| Medium | 9-12 |
+| Hard | 14-24 |
 
 To make a new set (each command overwrites its puzzle file):
 

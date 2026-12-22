@@ -7,7 +7,8 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
     />
     <meta name="theme-color" content="#0a0a0e" />
-    <title>Brain Arcade - Free Puzzles</title>
+    <title>Brain Arcade - Free Browser Games</title>
+    <meta name="description" content="Free puzzle, adventure and action games for phones, tablets and computers. No ads, no accounts, no downloads." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Brain Arcade" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,67 +22,224 @@
     <!-- ============================================================ -->
     <div id="screen-title" class="screen title-screen">
       <div class="title-content">
-        <div class="title-header">
-        <h1 class="arcade-title"><img class="arcade-logo" src="brain-arcade-logo.png" alt="Brain Arcade" /></h1>
-        <p class="arcade-subtitle">SELECT YOUR GAME</p>
-        <div class="game-tabs" role="tablist">
-          <button class="game-tab active" type="button" role="tab" data-tab="puzzle">Puzzle</button>
-          <button class="game-tab" type="button" role="tab" data-tab="action">Action</button>
-          <button class="game-tab" type="button" role="tab" data-tab="versus">Versus</button>
-        </div>
-        </div>
-        <div class="game-tiles">
-          <button class="game-tile" data-game="slider" data-category="puzzle">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1f1c19"/>
-              <rect x="4" y="4" width="24" height="12" rx="3" fill="#d9a42e"/>
-              <rect x="4" y="20" width="12" height="24" rx="3" fill="#4879b8"/>
-              <rect x="4" y="36" width="24" height="12" rx="3" fill="#c8302b"/>
-              <rect x="32" y="4" width="12" height="24" rx="3" fill="#7ea83a"/>
-              <rect x="32" y="32" width="28" height="12" rx="3" fill="#a04db8"/>
-              <rect x="48" y="4" width="12" height="24" rx="3" fill="#e07c3e"/>
-              <rect x="20" y="48" width="24" height="12" rx="3" fill="#369990"/>
-            </svg>
-            <span class="tile-label">SLIDING BLOCKS</span>
-          </button>
-          <button class="game-tile" data-game="arrow" data-category="puzzle">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1f1c19"/>
-              <polygon points="32,8 40,20 36,20 36,32 28,32 28,20 24,20" fill="#c8302b"/>
-              <polygon points="8,36 20,28 20,32 44,32 44,40 20,40 20,44" fill="#6b86a8"/>
-              <polygon points="56,28 44,36 44,32 36,32 36,24 44,24 44,20" fill="#d9a42e"/>
-              <polygon points="24,56 24,44 28,44 28,36 36,36 36,44 40,44 32,56" fill="#4ba069"/>
-            </svg>
-            <span class="tile-label">ARROW ESCAPE</span>
-          </button>
-          <button class="game-tile" data-game="hen" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1f1c19"/>
-              <rect y="0" width="64" height="12" fill="#2d6e3a"/>
-              <rect y="12" width="64" height="16" fill="#2a6ea8"/>
-              <rect y="28" width="64" height="4" fill="#2d6e3a"/>
-              <rect y="32" width="64" height="20" fill="#3a3a3a"/>
-              <line x1="0" y1="42" x2="64" y2="42" stroke="#fff" stroke-width="1" stroke-dasharray="6 4" opacity="0.5"/>
-              <rect y="52" width="64" height="12" fill="#2d6e3a"/>
-              <rect x="26" y="54" width="12" height="10" rx="3" fill="#f5e6c8"/>
-              <rect x="29" y="51" width="6" height="4" fill="#d03020"/>
-            </svg>
-            <span class="tile-label">HEN CROSSING</span>
-          </button>
-          <button class="game-tile" data-game="onefill" data-category="puzzle">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1f1c19"/>
-              <rect x="8" y="8" width="48" height="48" rx="3" fill="#151520"/>
-              <line x1="16" y1="16" x2="16" y2="48" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <line x1="16" y1="48" x2="48" y2="48" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <line x1="48" y1="48" x2="48" y2="24" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <line x1="48" y1="24" x2="32" y2="24" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <line x1="32" y1="24" x2="32" y2="16" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <line x1="32" y1="16" x2="48" y2="16" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="16" cy="16" r="4" fill="#0ff"/>
-            </svg>
-            <span class="tile-label">ONE FILL LINE</span>
-          </button>
+        <header class="title-header">
+          <h1 class="arcade-title"><img class="arcade-logo" src="brain-arcade-logo.png" alt="Brain Arcade" /></h1>
+          <p class="arcade-subtitle">Free games. No ads.</p>
+        </header>
+        <!-- Filled in by app.js with copies of the last two games played -->
+        <section id="recent-section" class="game-section" aria-labelledby="sec-recent" hidden>
+          <h2 id="sec-recent" class="section-title">Recently Played</h2>
+          <div id="recent-tiles" class="game-tiles"></div>
+        </section>
+
+        <section class="game-section" aria-labelledby="sec-puzzles">
+          <h2 id="sec-puzzles" class="section-title">Puzzles</h2>
+          <div class="game-tiles">
+            <button class="game-tile" type="button" data-game="slider">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1f1c19"/>
+                <rect x="4" y="4" width="24" height="12" rx="3" fill="#d9a42e"/>
+                <rect x="4" y="20" width="12" height="24" rx="3" fill="#4879b8"/>
+                <rect x="4" y="36" width="24" height="12" rx="3" fill="#c8302b"/>
+                <rect x="32" y="4" width="12" height="24" rx="3" fill="#7ea83a"/>
+                <rect x="32" y="32" width="28" height="12" rx="3" fill="#a04db8"/>
+                <rect x="48" y="4" width="12" height="24" rx="3" fill="#e07c3e"/>
+                <rect x="20" y="48" width="24" height="12" rx="3" fill="#369990"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">SLIDING BLOCKS</span>
+                <span class="tile-desc">Free the red block</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="arrow">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1f1c19"/>
+                <polygon points="32,8 40,20 36,20 36,32 28,32 28,20 24,20" fill="#c8302b"/>
+                <polygon points="8,36 20,28 20,32 44,32 44,40 20,40 20,44" fill="#6b86a8"/>
+                <polygon points="56,28 44,36 44,32 36,32 36,24 44,24 44,20" fill="#d9a42e"/>
+                <polygon points="24,56 24,44 28,44 28,36 36,36 36,44 40,44 32,56" fill="#4ba069"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">ARROW ESCAPE</span>
+                <span class="tile-desc">Clear a path for the red arrow</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="onefill">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1f1c19"/>
+                <rect x="8" y="8" width="48" height="48" rx="3" fill="#151520"/>
+                <line x1="16" y1="16" x2="16" y2="48" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="16" y1="48" x2="48" y2="48" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="48" y1="48" x2="48" y2="24" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="48" y1="24" x2="32" y2="24" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="32" y1="24" x2="32" y2="16" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <line x1="32" y1="16" x2="48" y2="16" stroke="#0ff" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="16" cy="16" r="4" fill="#0ff"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">ONE FILL LINE</span>
+                <span class="tile-desc">Fill every square with one line</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="pipes">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1c1a22"/>
+                <path d="M0 22 H22 A10 10 0 0 1 32 32 V44 A10 10 0 0 0 42 54 H64" fill="none" stroke="#6d6a78" stroke-width="12" stroke-linecap="butt"/>
+                <path d="M0 22 H22 A10 10 0 0 1 32 32 V44 A10 10 0 0 0 42 54 H64" fill="none" stroke="#3aa8ff" stroke-width="7" stroke-linecap="butt"/>
+                <circle cx="6" cy="22" r="6" fill="#d9534f"/>
+                <rect x="54" y="44" width="10" height="20" rx="3" fill="#4a4655"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">PIPE FLOW</span>
+                <span class="tile-desc">Turn pipes to connect the flow</span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section class="game-section" aria-labelledby="sec-adventures">
+          <h2 id="sec-adventures" class="section-title">Adventures</h2>
+          <div class="game-tiles">
+            <a class="game-tile" href="pips-coin-hop.html">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
+                <rect width="64" height="64" rx="6" fill="#e0f8d0"/>
+                <rect y="48" width="64" height="16" fill="#346856"/>
+                <rect y="48" width="64" height="3" fill="#081820"/>
+                <rect x="40" y="14" width="10" height="10" fill="#081820"/>
+                <rect x="42" y="16" width="6" height="6" fill="#88c070"/>
+                <circle cx="24" cy="36" r="11" fill="#081820"/>
+                <circle cx="24" cy="36" r="9" fill="#e0f8d0"/>
+                <rect x="25" y="31" width="2" height="4" fill="#081820"/>
+                <rect x="29" y="31" width="2" height="4" fill="#081820"/>
+                <rect x="18" y="46" width="4" height="2" fill="#081820"/>
+                <rect x="27" y="46" width="4" height="2" fill="#081820"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">PIP'S COIN HOP</span>
+                <span class="tile-desc">Run, jump and grab coins</span>
+              </span>
+            </a>
+            <a class="game-tile" href="pips-quest.html">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
+                <rect width="64" height="64" rx="6" fill="#88c070"/>
+                <rect y="48" width="64" height="16" fill="#346856"/>
+                <rect y="48" width="64" height="3" fill="#081820"/>
+                <circle cx="24" cy="36" r="11" fill="#081820"/>
+                <circle cx="24" cy="36" r="9" fill="#e0f8d0"/>
+                <rect x="25" y="31" width="2" height="4" fill="#081820"/>
+                <rect x="29" y="31" width="2" height="4" fill="#081820"/>
+                <rect x="18" y="46" width="4" height="2" fill="#081820"/>
+                <rect x="27" y="46" width="4" height="2" fill="#081820"/>
+                <rect x="10" y="32" width="5" height="9" fill="#081820"/>
+                <rect x="11" y="33" width="3" height="7" fill="#346856"/>
+                <rect x="36" y="12" width="5" height="24" fill="#081820"/>
+                <rect x="37" y="13" width="3" height="21" fill="#e0f8d0"/>
+                <rect x="33" y="34" width="11" height="3" fill="#346856"/>
+                <rect x="37" y="37" width="3" height="5" fill="#081820"/>
+                <rect x="48" y="22" width="9" height="11" fill="#081820"/>
+                <rect x="50" y="24" width="5" height="7" fill="#e0f8d0"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">PIP'S QUEST</span>
+                <span class="tile-desc">Explore with sword and shield</span>
+              </span>
+            </a>
+            <a class="game-tile" href="sir-blob.html">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#83bce8"/>
+                <rect y="46" width="64" height="18" fill="#4f9136"/>
+                <path d="M8 18 L18 12 Q19 22 14 26 Z" fill="#dc2626"/>
+                <path d="M10 50 C9 36 16 26 28 26 C40 26 47 36 46 50 C46 54 39 56 28 56 C17 56 10 54 10 50 Z" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2"/>
+                <path d="M12 38 C12 22 44 22 44 38 L45 42 L38 42 L37 37 L33 37 L32 42 L11 42 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="31" cy="46" r="2.2" fill="#0f172a"/><circle cx="39" cy="46" r="2.2" fill="#0f172a"/>
+                <path d="M8 40 L18 38 L28 40 L26 50 C24 55 18 58 18 58 C18 58 12 55 10 50 Z" fill="#2563eb" stroke="#fbbf24" stroke-width="2"/>
+                <g transform="translate(48 18) rotate(14)"><rect x="0" y="0" width="6" height="24" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/><rect x="-3" y="23" width="12" height="3.5" rx="1.5" fill="#f59e0b"/><rect x="1.5" y="26" width="3" height="6" fill="#78350f"/></g>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">SIR BLOB</span>
+                <span class="tile-desc">Beat monsters with math</span>
+              </span>
+              <span class="tile-badge">Math</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="game-section" aria-labelledby="sec-quick">
+          <h2 id="sec-quick" class="section-title">Quick Action</h2>
+          <div class="game-tiles">
+            <button class="game-tile" type="button" data-game="hen">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1f1c19"/>
+                <rect y="0" width="64" height="12" fill="#2d6e3a"/>
+                <rect y="12" width="64" height="16" fill="#2a6ea8"/>
+                <rect y="28" width="64" height="4" fill="#2d6e3a"/>
+                <rect y="32" width="64" height="20" fill="#3a3a3a"/>
+                <line x1="0" y1="42" x2="64" y2="42" stroke="#fff" stroke-width="1" stroke-dasharray="6 4" opacity="0.5"/>
+                <rect y="52" width="64" height="12" fill="#2d6e3a"/>
+                <rect x="26" y="54" width="12" height="10" rx="3" fill="#f5e6c8"/>
+                <rect x="29" y="51" width="6" height="4" fill="#d03020"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">HEN CROSSING</span>
+                <span class="tile-desc">Dodge cars, ride the logs</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="bubble">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1a1633"/>
+                <circle cx="20" cy="18" r="9" fill="#e0455a"/>
+                <circle cx="38" cy="16" r="9" fill="#3ac7d6"/>
+                <circle cx="29" cy="32" r="9" fill="#f2c94c"/>
+                <circle cx="47" cy="30" r="9" fill="#5fd068"/>
+                <circle cx="16" cy="46" r="9" fill="#a95fe0"/>
+                <circle cx="34" cy="48" r="9" fill="#e0455a"/>
+                <polygon points="32,58 27,50 37,50" fill="#fff" opacity="0.85"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">BUBBLE BLAST</span>
+                <span class="tile-desc">Match 3 bubbles to pop them</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="ranger">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#0b0a1a"/>
+                <circle cx="12" cy="10" r="1.4" fill="#fff"/>
+                <circle cx="50" cy="14" r="1" fill="#fff"/>
+                <circle cx="8" cy="40" r="1" fill="#fff"/>
+                <circle cx="56" cy="46" r="1.4" fill="#fff"/>
+                <circle cx="44" cy="8" r="1" fill="#fff"/>
+                <circle cx="44" cy="46" r="14" fill="#3d54c9" opacity="0.6"/>
+                <polygon points="32,10 24,44 32,38 40,44" fill="#4fc3e8"/>
+                <polygon points="28,44 26,52 30,50" fill="#ffb545"/>
+                <polygon points="36,44 34,50 38,52" fill="#ffb545"/>
+                <circle cx="32" cy="24" r="4" fill="#dff6ff"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">SPACE RANGER</span>
+                <span class="tile-desc">Fly and blast through space</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="racer">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#63c95a"/>
+                <path d="M17 0 H47 L51 64 H13 Z" fill="#5b606c"/>
+                <path d="M17 0 L13 64 H10 L14 0 Z" fill="#ff4d5e"/><path d="M47 0 L51 64 H54 L50 0 Z" fill="#ff4d5e"/>
+                <path d="M15.5 8 L14.8 18 H11.8 L12.5 8 Z M14.4 28 L13.7 38 H10.7 L11.4 28 Z M13.3 48 L12.6 58 H9.6 L10.3 48 Z" fill="#fff"/>
+                <path d="M48.5 8 L49.2 18 H52.2 L51.5 8 Z M49.6 28 L50.3 38 H53.3 L52.6 28 Z M50.7 48 L51.4 58 H54.4 L53.7 48 Z" fill="#fff"/>
+                <rect x="31" y="4" width="2" height="8" fill="#fff" opacity=".8"/><rect x="31" y="22" width="2" height="8" fill="#fff" opacity=".8"/>
+                <path d="M38 14 L44 14 L42.5 7 L39.5 7 Z" fill="#ff7a1a"/><rect x="37" y="13.5" width="8" height="2.5" rx="1" fill="#c9481a"/>
+                <ellipse cx="29" cy="50" rx="8" ry="11" fill="#000" opacity=".25"/>
+                <rect x="20" y="34" width="14" height="22" rx="4" fill="#b8283a"/>
+                <rect x="20" y="31" width="14" height="22" rx="4" fill="#ff4d5e"/>
+                <ellipse cx="27" cy="40" rx="4" ry="5" fill="#9fe3ff"/>
+                <rect x="26" y="31" width="2" height="21" fill="#ffd23f"/>
+                <ellipse cx="27" cy="58" rx="3" ry="4" fill="#ff8a1f"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">TURBO DASH</span>
+                <span class="tile-desc">Race, dodge and grab coins</span>
+              </span>
+            </button>
           <!-- Soccer Challenge hidden from the menu (game code kept; re-enable by uncommenting)
           <button class="game-tile" data-game="soccer">
             <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -97,149 +255,48 @@
             <span class="tile-label">SOCCER CHALLENGE</span>
           </button>
           -->
-          <button class="game-tile" data-game="bubble" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1a1633"/>
-              <circle cx="20" cy="18" r="9" fill="#e0455a"/>
-              <circle cx="38" cy="16" r="9" fill="#3ac7d6"/>
-              <circle cx="29" cy="32" r="9" fill="#f2c94c"/>
-              <circle cx="47" cy="30" r="9" fill="#5fd068"/>
-              <circle cx="16" cy="46" r="9" fill="#a95fe0"/>
-              <circle cx="34" cy="48" r="9" fill="#e0455a"/>
-              <polygon points="32,58 27,50 37,50" fill="#fff" opacity="0.85"/>
-            </svg>
-            <span class="tile-label">BUBBLE BLAST</span>
-          </button>
-          <button class="game-tile" data-game="ranger" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#0b0a1a"/>
-              <circle cx="12" cy="10" r="1.4" fill="#fff"/>
-              <circle cx="50" cy="14" r="1" fill="#fff"/>
-              <circle cx="8" cy="40" r="1" fill="#fff"/>
-              <circle cx="56" cy="46" r="1.4" fill="#fff"/>
-              <circle cx="44" cy="8" r="1" fill="#fff"/>
-              <circle cx="44" cy="46" r="14" fill="#3d54c9" opacity="0.6"/>
-              <polygon points="32,10 24,44 32,38 40,44" fill="#4fc3e8"/>
-              <polygon points="28,44 26,52 30,50" fill="#ffb545"/>
-              <polygon points="36,44 34,50 38,52" fill="#ffb545"/>
-              <circle cx="32" cy="24" r="4" fill="#dff6ff"/>
-            </svg>
-            <span class="tile-label">SPACE RANGER</span>
-          </button>
-          <button class="game-tile" data-game="racer" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#63c95a"/>
-              <path d="M17 0 H47 L51 64 H13 Z" fill="#5b606c"/>
-              <path d="M17 0 L13 64 H10 L14 0 Z" fill="#ff4d5e"/><path d="M47 0 L51 64 H54 L50 0 Z" fill="#ff4d5e"/>
-              <path d="M15.5 8 L14.8 18 H11.8 L12.5 8 Z M14.4 28 L13.7 38 H10.7 L11.4 28 Z M13.3 48 L12.6 58 H9.6 L10.3 48 Z" fill="#fff"/>
-              <path d="M48.5 8 L49.2 18 H52.2 L51.5 8 Z M49.6 28 L50.3 38 H53.3 L52.6 28 Z M50.7 48 L51.4 58 H54.4 L53.7 48 Z" fill="#fff"/>
-              <rect x="31" y="4" width="2" height="8" fill="#fff" opacity=".8"/><rect x="31" y="22" width="2" height="8" fill="#fff" opacity=".8"/>
-              <path d="M38 14 L44 14 L42.5 7 L39.5 7 Z" fill="#ff7a1a"/><rect x="37" y="13.5" width="8" height="2.5" rx="1" fill="#c9481a"/>
-              <ellipse cx="29" cy="50" rx="8" ry="11" fill="#000" opacity=".25"/>
-              <rect x="20" y="34" width="14" height="22" rx="4" fill="#b8283a"/>
-              <rect x="20" y="31" width="14" height="22" rx="4" fill="#ff4d5e"/>
-              <ellipse cx="27" cy="40" rx="4" ry="5" fill="#9fe3ff"/>
-              <rect x="26" y="31" width="2" height="21" fill="#ffd23f"/>
-              <ellipse cx="27" cy="58" rx="3" ry="4" fill="#ff8a1f"/>
-            </svg>
-            <span class="tile-label">TURBO DASH</span>
-          </button>
-          <a class="game-tile" href="sir-blob.html" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#83bce8"/>
-              <rect y="46" width="64" height="18" fill="#4f9136"/>
-              <path d="M8 18 L18 12 Q19 22 14 26 Z" fill="#dc2626"/>
-              <path d="M10 50 C9 36 16 26 28 26 C40 26 47 36 46 50 C46 54 39 56 28 56 C17 56 10 54 10 50 Z" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2"/>
-              <path d="M12 38 C12 22 44 22 44 38 L45 42 L38 42 L37 37 L33 37 L32 42 L11 42 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
-              <circle cx="31" cy="46" r="2.2" fill="#0f172a"/><circle cx="39" cy="46" r="2.2" fill="#0f172a"/>
-              <path d="M8 40 L18 38 L28 40 L26 50 C24 55 18 58 18 58 C18 58 12 55 10 50 Z" fill="#2563eb" stroke="#fbbf24" stroke-width="2"/>
-              <g transform="translate(48 18) rotate(14)"><rect x="0" y="0" width="6" height="24" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/><rect x="-3" y="23" width="12" height="3.5" rx="1.5" fill="#f59e0b"/><rect x="1.5" y="26" width="3" height="6" fill="#78350f"/></g>
-            </svg>
-            <span class="tile-label">SIR BLOB</span>
-          </a>
-          <a class="game-tile" href="pips-quest.html" data-category="action">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
-              <rect width="64" height="64" rx="6" fill="#88c070"/>
-              <rect y="48" width="64" height="16" fill="#346856"/>
-              <rect y="48" width="64" height="3" fill="#081820"/>
-              <circle cx="24" cy="36" r="11" fill="#081820"/>
-              <circle cx="24" cy="36" r="9" fill="#e0f8d0"/>
-              <rect x="25" y="31" width="2" height="4" fill="#081820"/>
-              <rect x="29" y="31" width="2" height="4" fill="#081820"/>
-              <rect x="18" y="46" width="4" height="2" fill="#081820"/>
-              <rect x="27" y="46" width="4" height="2" fill="#081820"/>
-              <rect x="10" y="32" width="5" height="9" fill="#081820"/>
-              <rect x="11" y="33" width="3" height="7" fill="#346856"/>
-              <rect x="36" y="12" width="5" height="24" fill="#081820"/>
-              <rect x="37" y="13" width="3" height="21" fill="#e0f8d0"/>
-              <rect x="33" y="34" width="11" height="3" fill="#346856"/>
-              <rect x="37" y="37" width="3" height="5" fill="#081820"/>
-              <rect x="48" y="22" width="9" height="11" fill="#081820"/>
-              <rect x="50" y="24" width="5" height="7" fill="#e0f8d0"/>
-            </svg>
-            <span class="tile-label">PIP'S QUEST</span>
-          </a>
-          <button class="game-tile" data-game="arena" data-category="versus">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#241c2e"/>
-              <rect x="6" y="40" width="52" height="4" fill="#3a2e44"/>
-              <rect x="8" y="20" width="14" height="20" rx="2" fill="#e0455a"/>
-              <rect x="11" y="12" width="8" height="9" rx="2" fill="#7a1f2b"/>
-              <rect x="6" y="24" width="6" height="12" fill="#7a1f2b"/>
-              <rect x="20" y="24" width="10" height="6" fill="#7a1f2b"/>
-              <rect x="42" y="20" width="14" height="20" rx="2" fill="#3ac7d6"/>
-              <rect x="45" y="12" width="8" height="9" rx="2" fill="#1a5a63"/>
-              <rect x="52" y="24" width="6" height="12" fill="#1a5a63"/>
-              <rect x="34" y="24" width="10" height="6" fill="#1a5a63"/>
-            </svg>
-            <span class="tile-label">ROBOT ARENA</span>
-          </button>
-          <button class="game-tile" data-game="pipes" data-category="puzzle">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1c1a22"/>
-              <path d="M0 22 H22 A10 10 0 0 1 32 32 V44 A10 10 0 0 0 42 54 H64" fill="none" stroke="#6d6a78" stroke-width="12" stroke-linecap="butt"/>
-              <path d="M0 22 H22 A10 10 0 0 1 32 32 V44 A10 10 0 0 0 42 54 H64" fill="none" stroke="#3aa8ff" stroke-width="7" stroke-linecap="butt"/>
-              <circle cx="6" cy="22" r="6" fill="#d9534f"/>
-              <rect x="54" y="44" width="10" height="20" rx="3" fill="#4a4655"/>
-            </svg>
-            <span class="tile-label">PIPE FLOW</span>
-          </button>
-          <a class="game-tile" href="pips-coin-hop.html" data-category="puzzle">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
-              <rect width="64" height="64" rx="6" fill="#e0f8d0"/>
-              <rect y="48" width="64" height="16" fill="#346856"/>
-              <rect y="48" width="64" height="3" fill="#081820"/>
-              <rect x="40" y="14" width="10" height="10" fill="#081820"/>
-              <rect x="42" y="16" width="6" height="6" fill="#88c070"/>
-              <circle cx="24" cy="36" r="11" fill="#081820"/>
-              <circle cx="24" cy="36" r="9" fill="#e0f8d0"/>
-              <rect x="25" y="31" width="2" height="4" fill="#081820"/>
-              <rect x="29" y="31" width="2" height="4" fill="#081820"/>
-              <rect x="18" y="46" width="4" height="2" fill="#081820"/>
-              <rect x="27" y="46" width="4" height="2" fill="#081820"/>
-            </svg>
-            <span class="tile-label">PIP'S COIN HOP</span>
-          </a>
-          <button class="game-tile" data-game="tank" data-category="versus">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#7fb6e0"/>
-              <rect y="46" width="64" height="18" fill="#4a8a3a"/>
-              <path d="M2 46 Q16 40 30 46 T62 46" fill="#5fa83b" stroke="none"/>
-              <path d="M8 44 Q32 18 56 44" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.8"/>
-              <circle cx="56" cy="20" r="3.5" fill="#ffd24a"/>
-              <g><rect x="6" y="40" width="14" height="6" rx="2" fill="#e0455a"/><rect x="9" y="36" width="8" height="5" rx="2" fill="#e0455a"/><rect x="14" y="30" width="9" height="2.5" rx="1" fill="#7a1f2b" transform="rotate(-38 14 31)"/></g>
-              <g><rect x="44" y="40" width="14" height="6" rx="2" fill="#3ac7d6"/><rect x="47" y="36" width="8" height="5" rx="2" fill="#3ac7d6"/><rect x="41" y="30" width="9" height="2.5" rx="1" fill="#1a5a63" transform="rotate(38 50 31)"/></g>
-            </svg>
-            <span class="tile-label">TANK DUEL</span>
-          </button>
-          <div class="game-tile game-tile--disabled" data-category="all">
-            <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
-              <rect width="64" height="64" rx="6" fill="#1f1c19" opacity="0.5"/>
-              <text x="32" y="36" text-anchor="middle" font-size="20" fill="#555">?</text>
-            </svg>
-            <span class="tile-label">MORE COMING SOON</span>
           </div>
-        </div>
+        </section>
+
+        <section class="game-section" aria-labelledby="sec-battles">
+          <h2 id="sec-battles" class="section-title">Battles</h2>
+          <div class="game-tiles">
+            <button class="game-tile" type="button" data-game="arena">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#241c2e"/>
+                <rect x="6" y="40" width="52" height="4" fill="#3a2e44"/>
+                <rect x="8" y="20" width="14" height="20" rx="2" fill="#e0455a"/>
+                <rect x="11" y="12" width="8" height="9" rx="2" fill="#7a1f2b"/>
+                <rect x="6" y="24" width="6" height="12" fill="#7a1f2b"/>
+                <rect x="20" y="24" width="10" height="6" fill="#7a1f2b"/>
+                <rect x="42" y="20" width="14" height="20" rx="2" fill="#3ac7d6"/>
+                <rect x="45" y="12" width="8" height="9" rx="2" fill="#1a5a63"/>
+                <rect x="52" y="24" width="6" height="12" fill="#1a5a63"/>
+                <rect x="34" y="24" width="10" height="6" fill="#1a5a63"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">ROBOT ARENA</span>
+                <span class="tile-desc">Robots and ships vs computer</span>
+              </span>
+            </button>
+            <button class="game-tile" type="button" data-game="tank">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#7fb6e0"/>
+                <rect y="46" width="64" height="18" fill="#4a8a3a"/>
+                <path d="M2 46 Q16 40 30 46 T62 46" fill="#5fa83b" stroke="none"/>
+                <path d="M8 44 Q32 18 56 44" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.8"/>
+                <circle cx="56" cy="20" r="3.5" fill="#ffd24a"/>
+                <g><rect x="6" y="40" width="14" height="6" rx="2" fill="#e0455a"/><rect x="9" y="36" width="8" height="5" rx="2" fill="#e0455a"/><rect x="14" y="30" width="9" height="2.5" rx="1" fill="#7a1f2b" transform="rotate(-38 14 31)"/></g>
+                <g><rect x="44" y="40" width="14" height="6" rx="2" fill="#3ac7d6"/><rect x="47" y="36" width="8" height="5" rx="2" fill="#3ac7d6"/><rect x="41" y="30" width="9" height="2.5" rx="1" fill="#1a5a63" transform="rotate(38 50 31)"/></g>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">TANK DUEL</span>
+                <span class="tile-desc">Take turns, aim and fire</span>
+              </span>
+              <span class="tile-badge">2 Players</span>
+            </button>
+          </div>
+        </section>
       </div>
       <div class="scanlines"></div>
       <div class="title-fade" aria-hidden="true"></div>
@@ -277,7 +334,7 @@
         <div class="status-bar">
           <div class="moves">Moves: <span id="slider-move-count">0</span></div>
           <div class="difficulty-label">
-            <span id="slider-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="slider-settings-btn" title="Change difficulty"><span id="slider-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
           <div class="status-actions">
             <button
@@ -330,16 +387,16 @@
           <fieldset class="field">
             <legend>Difficulty</legend>
             <label class="radio">
-              <input type="radio" name="slider-difficulty" value="simple" />
-              <span>Simple</span>
+              <input type="radio" name="slider-difficulty" value="simple" checked />
+              <span>Easy</span>
             </label>
             <label class="radio">
-              <input type="radio" name="slider-difficulty" value="moderate" checked />
-              <span>Moderate</span>
+              <input type="radio" name="slider-difficulty" value="moderate" />
+              <span>Medium</span>
             </label>
             <label class="radio">
               <input type="radio" name="slider-difficulty" value="difficult" />
-              <span>Difficult</span>
+              <span>Hard</span>
             </label>
           </fieldset>
           <div class="field">
@@ -412,7 +469,7 @@
         <div class="status-bar">
           <div class="moves">Taps: <span id="arrow-tap-count">0</span></div>
           <div class="difficulty-label">
-            <span id="arrow-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="arrow-settings-btn" title="Change difficulty"><span id="arrow-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
           <div class="status-actions">
             <button
@@ -444,16 +501,16 @@
           <fieldset class="field">
             <legend>Difficulty</legend>
             <label class="radio">
-              <input type="radio" name="arrow-difficulty" value="simple" />
-              <span>Simple</span>
+              <input type="radio" name="arrow-difficulty" value="simple" checked />
+              <span>Easy</span>
             </label>
             <label class="radio">
-              <input type="radio" name="arrow-difficulty" value="moderate" checked />
-              <span>Moderate</span>
+              <input type="radio" name="arrow-difficulty" value="moderate" />
+              <span>Medium</span>
             </label>
             <label class="radio">
               <input type="radio" name="arrow-difficulty" value="difficult" />
-              <span>Difficult</span>
+              <span>Hard</span>
             </label>
           </fieldset>
           <div class="field">
@@ -534,7 +591,7 @@
         </div>
         <div class="status-bar">
           <div class="difficulty-label">
-            <span id="hen-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="hen-settings-btn" title="Change difficulty"><span id="hen-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
         </div>
       </main>
@@ -546,9 +603,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="hen-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="hen-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="hen-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="hen-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="hen-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="hen-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <div class="field">
             <button id="hen-reset-count-btn" type="button" class="danger-btn">Reset completed count</button>
@@ -625,7 +682,7 @@
         </div>
         <div class="status-bar">
           <div class="moves">Cells: <span id="onefill-progress">0</span> / <span id="onefill-total">0</span></div>
-          <div class="difficulty-label"><span id="onefill-difficulty-label">Moderate</span></div>
+          <div class="difficulty-label"><button type="button" class="difficulty-btn" data-opens="onefill-settings-btn" title="Change difficulty"><span id="onefill-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button></div>
           <div class="status-actions">
             <button id="onefill-reset-btn" type="button" class="icon-btn-small" aria-label="Reset puzzle" title="Reset this puzzle">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -644,9 +701,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="onefill-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="onefill-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="onefill-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="onefill-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="onefill-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="onefill-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <div class="field">
             <button id="onefill-reset-count-btn" type="button" class="danger-btn">Reset completed count</button>
@@ -807,7 +864,7 @@
         </div>
         <div class="status-bar">
           <div class="difficulty-label">
-            <span id="bubble-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="bubble-settings-btn" title="Change difficulty"><span id="bubble-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
         </div>
       </main>
@@ -819,9 +876,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="bubble-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="bubble-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="bubble-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="bubble-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="bubble-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="bubble-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <div class="field">
             <button id="bubble-reset-count-btn" type="button" class="danger-btn">Reset completed count</button>
@@ -917,7 +974,7 @@
         <div class="status-bar">
           <div id="ranger-lives" class="ranger-lives"></div>
           <div class="difficulty-label">
-            <span id="ranger-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="ranger-settings-btn" title="Change difficulty"><span id="ranger-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
         </div>
       </main>
@@ -929,9 +986,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="ranger-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="ranger-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="ranger-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="ranger-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="ranger-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="ranger-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <div class="field">
             <button id="ranger-reset-count-btn" type="button" class="danger-btn">Reset levels cleared</button>
@@ -1135,7 +1192,7 @@
           </div>
           <div class="status-bar">
             <div class="difficulty-label">
-              <span id="arena-difficulty-label">Moderate</span>
+              <button type="button" class="difficulty-btn" data-opens="arena-settings-btn" title="Change difficulty"><span id="arena-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
             </div>
           </div>
         </div>
@@ -1148,9 +1205,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="arena-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="arena-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="arena-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="arena-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="arena-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="arena-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <div class="field">
             <button id="arena-reset-count-btn" type="button" class="danger-btn">Reset wins count</button>
@@ -1234,7 +1291,7 @@
         <div class="status-bar">
           <div class="moves">Moves: <span id="pipes-move-count">0</span></div>
           <div class="difficulty-label">
-            <span id="pipes-difficulty-label">Moderate</span>
+            <button type="button" class="difficulty-btn" data-opens="pipes-settings-btn" title="Change difficulty"><span id="pipes-difficulty-label">Easy</span><span aria-hidden="true">&#9662;</span></button>
           </div>
         </div>
       </main>
@@ -1246,9 +1303,9 @@
           <h2>Settings</h2>
           <fieldset class="field">
             <legend>Difficulty</legend>
-            <label class="radio"><input type="radio" name="pipes-difficulty" value="simple" /><span>Simple</span></label>
-            <label class="radio"><input type="radio" name="pipes-difficulty" value="moderate" checked /><span>Moderate</span></label>
-            <label class="radio"><input type="radio" name="pipes-difficulty" value="difficult" /><span>Difficult</span></label>
+            <label class="radio"><input type="radio" name="pipes-difficulty" value="simple" checked /><span>Easy</span></label>
+            <label class="radio"><input type="radio" name="pipes-difficulty" value="moderate" /><span>Medium</span></label>
+            <label class="radio"><input type="radio" name="pipes-difficulty" value="difficult" /><span>Hard</span></label>
           </fieldset>
           <fieldset class="field">
             <legend>Liquid</legend>
@@ -1332,9 +1389,9 @@
           <div id="tank-difficulty-wrap" class="field">
             <div class="tank-field-label">Computer difficulty</div>
             <div class="tank-difficulty-row">
-              <label class="radio"><input type="radio" name="tank-difficulty" value="simple" /><span>Simple</span></label>
-              <label class="radio"><input type="radio" name="tank-difficulty" value="moderate" checked /><span>Moderate</span></label>
-              <label class="radio"><input type="radio" name="tank-difficulty" value="difficult" /><span>Difficult</span></label>
+              <label class="radio"><input type="radio" name="tank-difficulty" value="simple" checked /><span>Easy</span></label>
+              <label class="radio"><input type="radio" name="tank-difficulty" value="moderate" /><span>Medium</span></label>
+              <label class="radio"><input type="radio" name="tank-difficulty" value="difficult" /><span>Hard</span></label>
             </div>
           </div>
 

@@ -25,7 +25,7 @@
   // ================================================================
   // 1. SHARED UTILITIES & CONSTANTS
   // ================================================================
-  const DIFFICULTIES = { simple: "Simple", moderate: "Moderate", difficult: "Difficult" };
+  const DIFFICULTIES = { simple: "Easy", moderate: "Medium", difficult: "Hard" };
 
   // High-DPI canvases: keep the backing store at the screen's real pixel
   // density (so drawings are sharp on phones) while canvas.width/height keep
@@ -82,9 +82,49 @@
     },
   };
 
-  // Back-to-menu buttons
+  // Every game in this page has its own link, e.g. index.html#pipe-flow, so it
+  // can be shared and the browser's Back button returns to the menu.
+  // `title` is what the browser tab shows.
+  const GAME_LINKS = {
+    slider:  { slug: "sliding-blocks",   title: "Sliding Blocks" },
+    arrow:   { slug: "arrow-escape",     title: "Arrow Escape" },
+    onefill: { slug: "one-fill-line",    title: "One Fill Line" },
+    pipes:   { slug: "pipe-flow",        title: "Pipe Flow" },
+    hen:     { slug: "hen-crossing",     title: "Hen Crossing" },
+    bubble:  { slug: "bubble-blast",     title: "Bubble Blast" },
+    ranger:  { slug: "space-ranger",     title: "Space Ranger" },
+    racer:   { slug: "turbo-dash",       title: "Turbo Dash" },
+    arena:   { slug: "robot-arena",      title: "Robot Arena" },
+    tank:    { slug: "tank-duel",        title: "Tank Duel" },
+    soccer:  { slug: "soccer-challenge", title: "Soccer Challenge" },
+  };
+  const MENU_TITLE = document.title;
+
+  // Show whatever the address bar says: a game, or the menu.
+  function routeFromUrl() {
+    const slug = location.hash.slice(1).toLowerCase();
+    const name = Object.keys(GAME_LINKS).find((k) => GAME_LINKS[k].slug === slug) || "title";
+    document.title = name === "title" ? MENU_TITLE : GAME_LINKS[name].title + " - Brain Arcade";
+    if (router.current !== name) router.show(name);
+  }
+  function openGame(name) {
+    history.pushState({ fromMenu: true }, "", "#" + GAME_LINKS[name].slug);
+    routeFromUrl();
+  }
+  function goToMenu() {
+    // Opened from the menu: step back to it, so Back never has to be pressed
+    // twice. Opened from a shared link: there's no menu behind us, so swap it in.
+    if (history.state && history.state.fromMenu) { history.back(); return; }
+    history.replaceState(null, "", location.pathname + location.search);
+    routeFromUrl();
+  }
+  window.addEventListener("popstate", routeFromUrl);
+
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-back]")) router.show("title");
+    if (e.target.closest("[data-back]")) goToMenu();
+    // The difficulty shown under a game opens that game's settings.
+    const opener = e.target.closest("[data-opens]");
+    if (opener) document.getElementById(opener.dataset.opens).click();
   });
 
   // ================================================================
@@ -122,6 +162,17 @@
     };
   }
 
+  // New players start on Easy. Anyone who played before that became the default
+  // (they've seen the tutorial but never picked a level) stays on Medium.
+  function loadDifficulty(store) {
+    let d = store.getString("difficulty", "", DIFFICULTIES);
+    if (!d) {
+      d = store.getBool("tutorialSeen") ? "moderate" : "simple";
+      store.setString("difficulty", d);
+    }
+    return d;
+  }
+
   const sliderStore = makeStore("slider");
   const arrowStore = makeStore("arrow");
 
@@ -142,89 +193,47 @@
   // 5. TITLE SCREEN MODULE
   // ================================================================
   const titleStore = makeStore("title");
+  const RECENT_MAX = 2;
+  const titleScreen = document.getElementById("screen-title");
+  const recentTiles = document.getElementById("recent-tiles");
+  // A tile's id: the module name for games in this page, the file for the rest.
+  const tileId = (t) => t.dataset.game || t.getAttribute("href");
+  const menuTiles = [...titleScreen.querySelectorAll(".game-tile")];
+
+  function recentIds() {
+    return titleStore.getString("recent", "").split(",")
+      .filter((id) => menuTiles.some((t) => tileId(t) === id)).slice(0, RECENT_MAX);
+  }
+  function rememberGame(id) {
+    titleStore.setString("recent", [id, ...recentIds().filter((r) => r !== id)].slice(0, RECENT_MAX).join(","));
+  }
+  function updateFade() { // fade at the bottom edge while there's more to scroll to
+    titleScreen.classList.toggle("has-more",
+      titleScreen.scrollTop + titleScreen.clientHeight < titleScreen.scrollHeight - 8);
+  }
+  function renderRecent() {
+    const ids = recentIds();
+    recentTiles.replaceChildren(...ids.map((id) => menuTiles.find((t) => tileId(t) === id).cloneNode(true)));
+    document.getElementById("recent-section").hidden = ids.length === 0;
+    updateFade();
+  }
+
+  titleScreen.addEventListener("click", (e) => {
+    const tile = e.target.closest(".game-tile");
+    if (!tile) return;
+    rememberGame(tileId(tile));
+    if (tile.dataset.game) openGame(tile.dataset.game);
+  });
+  titleScreen.addEventListener("scroll", updateFade, { passive: true });
+  window.addEventListener("resize", updateFade);
+  // Coming back from a game that is its own page can restore this page as it was.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) renderRecent(); });
+
   modules.title = {
     onEnter() {
-      const tiles = document.querySelectorAll("#screen-title .game-tile[data-game]");
-      this._handler = (e) => {
-        const tile = e.currentTarget;
-        const game = tile.dataset.game;
-        if (game) router.show(game);
-      };
-      tiles.forEach((t) => t.addEventListener("click", this._handler));
-
-      const screen = document.getElementById("screen-title");
-      this._screen = screen;
-      this._updateMore = () => {
-        const more = screen.scrollTop + screen.clientHeight < screen.scrollHeight - 8;
-        screen.classList.toggle("has-more", more);
-      };
-      screen.addEventListener("scroll", this._updateMore);
-      window.addEventListener("resize", this._updateMore);
-
-      // Category tabs: show only tiles whose data-category matches (or "all").
-      const tabs = document.querySelectorAll("#screen-title .game-tab");
-      const allTiles = document.querySelectorAll("#screen-title .game-tile");
-      const valid = { puzzle: 1, action: 1, versus: 1 };
-      const ORDER = ["puzzle", "action", "versus"];
-      const grid = document.querySelector("#screen-title .game-tiles");
-      let current = null;
-      const showTab = (cat) => {
-        if (!valid[cat]) cat = "puzzle";
-        if (current && cat !== current) { // slide the tiles in from the side we're moving toward
-          const fwd = ORDER.indexOf(cat) > ORDER.indexOf(current);
-          grid.classList.remove("slide-from-right", "slide-from-left");
-          void grid.offsetWidth; // restart the animation
-          grid.classList.add(fwd ? "slide-from-right" : "slide-from-left");
-        }
-        current = cat;
-        tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === cat));
-        allTiles.forEach((t) => {
-          const c = t.dataset.category;
-          t.hidden = !(c === cat || c === "all");
-        });
-        screen.scrollTop = 0;
-        this._updateMore();
-      };
-      this._tabHandler = (e) => { const cat = e.currentTarget.dataset.tab; titleStore.setString("tab", cat); showTab(cat); };
-      tabs.forEach((t) => t.addEventListener("click", this._tabHandler));
-      showTab(titleStore.getString("tab", "puzzle", valid));
-
-      // Swipe left/right anywhere on the menu to move between tabs.
-      let sx = 0, sy = 0, st = 0, tracking = false, swipedAt = 0;
-      this._touchStart = (e) => {
-        if (e.touches.length !== 1) { tracking = false; return; }
-        sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); tracking = true;
-      };
-      this._touchEnd = (e) => {
-        if (!tracking) return;
-        tracking = false;
-        const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 800) return;
-        const i = ORDER.indexOf(current) + (dx < 0 ? 1 : -1);
-        if (i < 0 || i >= ORDER.length) return;
-        swipedAt = Date.now();
-        titleStore.setString("tab", ORDER[i]);
-        showTab(ORDER[i]);
-      };
-      // a swipe that ends on a tile must not also open that game
-      this._swallowClick = (e) => { if (Date.now() - swipedAt < 400) { e.preventDefault(); e.stopPropagation(); } };
-      screen.addEventListener("touchstart", this._touchStart, { passive: true });
-      screen.addEventListener("touchend", this._touchEnd, { passive: true });
-      screen.addEventListener("click", this._swallowClick, true);
-    },
-    onLeave() {
-      const tiles = document.querySelectorAll("#screen-title .game-tile[data-game]");
-      if (this._handler) tiles.forEach((t) => t.removeEventListener("click", this._handler));
-      if (this._tabHandler) document.querySelectorAll("#screen-title .game-tab").forEach((t) => t.removeEventListener("click", this._tabHandler));
-      if (this._screen && this._updateMore) {
-        this._screen.removeEventListener("scroll", this._updateMore);
-        window.removeEventListener("resize", this._updateMore);
-      }
-      if (this._screen && this._touchStart) {
-        this._screen.removeEventListener("touchstart", this._touchStart);
-        this._screen.removeEventListener("touchend", this._touchEnd);
-        this._screen.removeEventListener("click", this._swallowClick, true);
-      }
+      renderRecent();
+      titleScreen.scrollTop = 0;
+      updateFade();
     },
   };
 
@@ -409,7 +418,7 @@
     updateHeader() {
       this.els.completedCount.textContent = String(this.state.completed);
       this.els.moveCount.textContent = String(this.state.moves);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     legalRange(block) {
@@ -612,7 +621,7 @@
       };
 
       slider.state.completed = sliderStore.getInt("completedCount", 0);
-      slider.state.difficulty = sliderStore.getString("difficulty", "moderate", DIFFICULTIES);
+      slider.state.difficulty = loadDifficulty(sliderStore);
       slider.state.blockStyle = sliderStore.getString("blockStyle", "wood", BLOCK_STYLES);
 
       if (!this._wired) {
@@ -827,7 +836,7 @@
     updateHeader() {
       this.els.completedCount.textContent = String(this.state.completed);
       this.els.tapCount.textContent = String(this.state.taps);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
   };
 
@@ -1086,7 +1095,7 @@
       };
 
       arrow.state.completed = arrowStore.getInt("completedCount", 0);
-      arrow.state.difficulty = arrowStore.getString("difficulty", "moderate", DIFFICULTIES);
+      arrow.state.difficulty = loadDifficulty(arrowStore);
 
       if (!this._wired) {
         this._wired = true;
@@ -1576,7 +1585,7 @@
 
     updateHeader() {
       this.els.completedCount.textContent = String(this.state.completed);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     startNewCrossing() {
@@ -1663,7 +1672,7 @@
       };
 
       hen.state.completed = henStore.getInt("completedCount", 0);
-      hen.state.difficulty = henStore.getString("difficulty", "moderate", DIFFICULTIES);
+      hen.state.difficulty = loadDifficulty(henStore);
       hen.state.lives = henStore.getInt("lives", HEN_MAX_LIVES);
       if (hen.state.lives <= 0) hen.state.lives = HEN_MAX_LIVES;
 
@@ -2002,7 +2011,7 @@
 
     updateHeader() {
       this.els.completedCount.textContent = String(this.state.completed);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
   };
 
@@ -2022,7 +2031,7 @@
       };
 
       onefill.state.completed = onefillStore.getInt("completedCount", 0);
-      onefill.state.difficulty = onefillStore.getString("difficulty", "moderate", DIFFICULTIES);
+      onefill.state.difficulty = loadDifficulty(onefillStore);
 
       if (!this._wired) {
         this._wired = true;
@@ -3222,7 +3231,7 @@
 
     updateHeader() {
       this.els.completedCount.textContent = String(this.state.completed);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     showMessage(msg, ms) {
@@ -3483,7 +3492,7 @@
       };
 
       bub.state.completed = bubbleStore.getInt("completedCount", 0);
-      bub.state.difficulty = bubbleStore.getString("difficulty", "moderate", DIFFICULTIES);
+      bub.state.difficulty = loadDifficulty(bubbleStore);
 
       if (!this._wired) {
         this._wired = true;
@@ -4015,7 +4024,7 @@
 
     updateHeader() {
       this.els.levelCount.textContent = String(this.state.levelsCleared);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     updateLivesDisplay() {
@@ -4266,7 +4275,7 @@
       };
 
       ranger.state.levelsCleared = rangerStore.getInt("levelsCleared", 0);
-      ranger.state.difficulty = rangerStore.getString("difficulty", "moderate", DIFFICULTIES);
+      ranger.state.difficulty = loadDifficulty(rangerStore);
 
       if (!this._wired) {
         this._wired = true;
@@ -4829,7 +4838,7 @@
 
     updateHeader() {
       this.els.winsCount.textContent = String(this.state.wins);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     // Player's bar is always shown on the left, CPU's on the right,
@@ -5159,7 +5168,7 @@
       };
 
       arena.state.wins = arenaStore.getInt("wins", 0);
-      arena.state.difficulty = arenaStore.getString("difficulty", "moderate", DIFFICULTIES);
+      arena.state.difficulty = loadDifficulty(arenaStore);
       arena.state.playerKind = arenaStore.getString("playerKind", "robot", ARENA_KINDS);
       arena.state.cpuKind = arenaStore.getString("cpuKind", "robot", ARENA_KINDS);
 
@@ -5670,7 +5679,7 @@
 
     updateStatus() {
       this.els.moveCount.textContent = String(this.state.moves);
-      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty] || "Moderate";
+      this.els.difficultyLabel.textContent = DIFFICULTIES[this.state.difficulty];
     },
 
     // --- Drawing ---
@@ -5879,7 +5888,7 @@
       };
 
       pipes.state.solved = pipesStore.getInt("solvedCount", 0);
-      pipes.state.difficulty = pipesStore.getString("difficulty", "moderate", DIFFICULTIES);
+      pipes.state.difficulty = loadDifficulty(pipesStore);
       pipes.state.liquid = pipesStore.getString("liquid", "water", PIPE_LIQUIDS);
       pipes.els.solvedCount.textContent = String(pipes.state.solved);
 
@@ -6303,7 +6312,7 @@
 
     pressButton(id) {
       const s = this.state, t = s.tanks[s.active];
-      if (id === "menu") { router.show("title"); return; }
+      if (id === "menu") { goToMenu(); return; }
       if (s.phase === "over") {
         if (id === "rematch") { this.newMatch(); }
         else if (id === "setup") { this.showConfig(); }
@@ -6844,7 +6853,7 @@
       tank.state.p1Color = tankStore.getString("p1Color", "red", TANK_COLORS);
       tank.state.p2Color = tankStore.getString("p2Color", "blue", TANK_COLORS);
       tank.state.mode = tankStore.getString("mode", "cpu", { cpu: 1, "2p": 1 });
-      tank.state.difficulty = tankStore.getString("difficulty", "moderate", DIFFICULTIES);
+      tank.state.difficulty = loadDifficulty(tankStore);
 
       if (!this._wired) {
         this._wired = true;
@@ -7742,7 +7751,7 @@
 
   function init() {
     migrateStorage();
-    router.show("title");
+    routeFromUrl();
   }
 
   if (document.readyState === "loading") {
