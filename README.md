@@ -19,6 +19,7 @@ can send someone straight to it: add the link below to the site's address.
 | Arrow Escape | Tap arrow pieces off the board so the red one can leave | `#arrow-escape` |
 | One Fill Line | Draw one line through every empty square | `#one-fill-line` |
 | Pipe Flow | Turn pipes to connect the tap to the barrel | `#pipe-flow` |
+| Bridge Buddies | Draw a bridge across a river and drive over it; new rivers every time | `bridge-buddies.html` |
 
 **Adventures**
 
@@ -73,7 +74,7 @@ The repo works as-is on any static host. For **GitHub Pages**:
 | `app.js` | Menu, navigation, saving, and the built-in games |
 | `racer.js` | Turbo Dash rules and tracks, with no drawing code |
 | `styles.css` | Shared styles for the menu, the built-in games and Sir Blob |
-| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html` | Games that are their own page |
+| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html`, `bridge-buddies.html` | Games that are their own page |
 | `puzzles.js`, `arrow-puzzles.js`, `onefill-puzzles.js` | Generated puzzles (don't edit by hand) |
 | `fonts/` | The Press Start 2P pixel font, served from here |
 | `tools/` | Puzzle generators and test bots (Node.js, not needed to play) |
