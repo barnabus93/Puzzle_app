@@ -97,8 +97,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 0 20px 48px;
+  gap: 16px;
+  padding: 0 20px 32px;
   width: 100%;
   max-width: 400px;
   margin: 0;
@@ -109,9 +109,9 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding-top: 20px;
+  padding-top: 14px;
 }
 
 .arcade-title {
@@ -121,7 +121,7 @@ body {
 }
 .arcade-logo {
   display: block;
-  width: min(68%, 280px);
+  width: min(50%, 210px);
   height: auto;
   margin: 0 auto;
   filter: drop-shadow(0 0 16px rgba(0, 200, 255, 0.35));
@@ -159,15 +159,84 @@ body {
   50% { opacity: 1; }
 }
 
-.game-section { width: 100%; }
-.game-section[hidden] { display: none; }
-.section-title {
-  margin: 0 0 10px;
-  font-family: var(--pixel-font);
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.4;
-  color: #bffcff;
+/* Recently played: one slim row above the categories */
+.recent { width: 100%; }
+.recent[hidden] { display: none; }
+.recent-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.recent .game-tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 7px 10px 7px 7px;
+  text-align: left;
+}
+.recent .tile-icon { width: 40px; height: 40px; flex-basis: 40px; }
+.recent .tile-desc,
+.recent .tile-badge { display: none; }
+
+/* Category tabs. --at slides the underline along as the games are swiped. */
+.menu-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  background: #0a0a0e;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.12);
+}
+.menu-tabs button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #b4b4c0;
+  font: inherit;
+  font-size: clamp(0.92rem, 4.1vw, 1.05rem);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 180ms;
+}
+.menu-tabs button[aria-selected="true"] { color: #bffcff; }
+.menu-tabs button:focus-visible { outline: 2px solid #bffcff; outline-offset: -2px; border-radius: 6px; }
+.menu-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100px;
+  height: 3px;
+  background: #00e0f0;
+  transform-origin: 0 0;
+  transform: translateX(var(--bar-x, 0px)) scaleX(var(--bar-w, 0));
+}
+
+/* One page of games per category, side by side */
+.menu-pager {
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+  margin: -8px -20px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.menu-pager::-webkit-scrollbar { display: none; }
+.game-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 8px 20px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 .game-tiles {
   display: grid;
@@ -260,6 +329,8 @@ body {
 @media (min-width: 600px) {
   .title-content { max-width: 860px; }
   .game-tiles { grid-template-columns: repeat(4, 1fr); }
+  .recent-tiles { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; }
+  .menu-tabs { justify-content: center; gap: 36px; }
 }
 
 /* CRT scanlines overlay (fixed so it covers the screen while the list scrolls) */

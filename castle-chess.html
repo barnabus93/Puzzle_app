@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Castle Chess - Brain Arcade</title>
+<meta name="description" content="Chess with stone statues that come to life. Play the computer or a friend, and watch every battle.">
+<meta name="theme-color" content="#14100f">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Grenze Gotisch";src:url(castle-chess/grenze-gotisch.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(castle-chess/alegreya-sans.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--ivory:#f2e7cf;--night:#14100f;--red:#9c2f27;--redd:#5e1813;--go:#2f9e4f;--god:#1a6431;--ink:#2a1c17;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ivory);color-scheme:dark;font:700 17px/1.35 "Alegreya Sans",system-ui,sans-serif;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,.num{font-family:"Grenze Gotisch","Alegreya Sans",serif;font-weight:700;margin:0;line-height:1}
+button{font:inherit;color:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#14100fc9;color:var(--ivory);flex:none}
+.ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ic:disabled{opacity:.38}
+#hud{transition:opacity .25s}
+.film #hud{opacity:0;pointer-events:none}
+#top{position:fixed;top:calc(var(--t) + 10px);left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
+#top>*{pointer-events:auto}
+#where small{display:block;font:700 16px/1.2 'Alegreya Sans',sans-serif;color:#d9c9a5}
+#where{flex:1;text-align:center;font-size:30px;text-shadow:0 2px 6px #000}
+#bot{position:fixed;left:0;right:0;bottom:0;padding:44px 16px calc(var(--b) + 16px);background:linear-gradient(#14100f00,#14100fe6 45%);display:grid;gap:12px;justify-items:center;pointer-events:none}
+#bot>*{pointer-events:auto}
+#say{margin:0;text-align:center;font-size:20px;line-height:1.25;max-width:30em;text-wrap:balance;text-shadow:0 1px 4px #000;min-height:50px;display:grid;align-content:end}
+#say.bad{color:#ffb9a6}
+#tools{display:flex;gap:12px;align-items:center}
+.wide{height:54px;padding:0 26px;border-radius:27px;background:var(--go);box-shadow:0 5px 0 var(--god);color:#fff;font-size:21px}
+.wide:active{transform:translateY(4px);box-shadow:0 1px 0 var(--god)}
+.wide.r{background:var(--red);box-shadow:0 5px 0 var(--redd)}
+.throb{animation:th 1s ease-in-out infinite}@keyframes th{50%{transform:scale(1.07)}}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;transition:height .3s;pointer-events:none;display:grid;place-items:center;color:#a99c86;font-size:15px;overflow:hidden}
+#b1{top:0}#b2{bottom:0}
+.film .bar{height:11%}
+#flash{position:fixed;inset:0;background:#fff3d8;opacity:0;pointer-events:none}
+#end{position:fixed;left:0;right:0;top:calc(var(--t) + 66px);display:grid;justify-items:center;gap:4px;pointer-events:none;text-shadow:0 3px 14px #000}
+#end h2{font-size:clamp(52px,15vw,84px);animation:drop .45s cubic-bezier(.2,1.5,.5,1)}
+@keyframes drop{from{transform:scale(2);opacity:0}}
+#menu{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#menu header{height:52vh;min-height:300px;padding:calc(var(--t) + 58px) 16px 0;text-align:center;pointer-events:none}
+#menu h1{font-size:clamp(58px,17vw,104px);line-height:.9;text-shadow:0 3px 0 #5e1813,0 8px 26px #000}
+#arcade{position:absolute;z-index:1;top:calc(var(--t) + 10px);left:12px}
+#sheet{background:var(--ivory);color:var(--ink);padding:20px max(16px,calc(50vw - 380px)) calc(var(--b) + 32px);box-shadow:0 -10px 40px #000a;min-height:50vh}
+.big{display:block;width:100%;height:62px;border-radius:31px;font-size:24px;margin-bottom:18px}
+#sheet h2{font-size:30px;color:var(--redd);margin:0 0 10px}
+#sheet section{padding:18px 0;border-top:2px solid #d9c9a5}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{min-height:48px;border-radius:12px;background:#dccba6;padding:6px 2px 9px;font-size:17px;color:var(--ink)}
+.seg img{display:block;height:74px;margin:0 auto 2px}
+.seg [aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 4px var(--go)}
+#guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px 20px}
+#guide div{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}#guide img{width:58px}
+#guide p{margin:0;font-size:17px;line-height:1.3}#guide b{display:block;font:700 23px/1 'Grenze Gotisch',serif;color:var(--redd);text-transform:capitalize;margin-bottom:3px}
+.tray{position:fixed;left:12px;right:12px;height:34px;display:flex;justify-content:center;pointer-events:none}
+.tray img{height:34px;margin:0 -4px}
+#t2{top:calc(var(--t) + 64px)}#t1{position:static;height:34px}
+#promo{position:fixed;inset:0;background:#14100fd0;display:grid;place-content:center;justify-items:center;gap:16px;padding:16px;text-align:center}
+#promo h2{font-size:34px}#choices{display:grid;grid-template-columns:repeat(4,minmax(0,84px));gap:8px}
+#choices button{background:var(--ivory);color:var(--ink);border-radius:12px;padding:8px 2px;text-transform:capitalize}#choices img{height:80px;display:block;margin:0 auto}
+@media(max-height:520px){#say{min-height:0;font-size:17px}#bot{padding:0 10px calc(var(--b) + 12px) 0;gap:8px;left:auto;width:21%;background:none}#tools{gap:8px;flex-wrap:wrap;justify-content:center}.wide{padding:0 14px;font-size:18px}#where{font-size:24px}#end h2{font-size:44px}.tray{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Chess board with stone statues. Tap a piece, then tap a green square."></canvas>
+<div class="bar" id="b1"></div><div class="bar" id="b2">Tap to skip</div><div id="flash"></div>
+<div id="hud" hidden>
+ <div id="top">
+  <button class="ic" id="back" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="where" class="num"></div>
+  <button class="ic" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="wav" d="M17 9q2 3 0 6M20 6q4 6 0 12"/></svg></button>
+ </div>
+ <div id="bot">
+  <div class="tray" id="t1" role="img"></div>
+  <p id="say" aria-live="polite"></p>
+  <div id="tools">
+   <button class="ic" id="undo" aria-label="Take back a move"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4.500 9H15a5 5 0 0 1 0 10h-4"/></svg></button>
+   <button class="ic" id="hint" aria-label="Show me a hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.500 15C6 13 5.500 11 5.500 9.500a6.500 6.500 0 0 1 13 0c0 1.500-.5 3.500-3 5.500z"/></svg></button>
+   <button class="wide" id="fresh" hidden>New game</button>
+  </div>
+ </div>
+ <div class="tray" id="t2" role="img"></div>
+</div>
+<div id="end" hidden><h2 id="endword"></h2></div>
+<div id="promo" hidden role="dialog" aria-labelledby="ph"><h2 id="ph">Your pawn made it! Turn it into a</h2><div id="choices"></div></div>
+<div id="menu"><a class="ic" id="arcade" href="index.html" aria-label="Back to Arcade"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><header><h1>Castle Chess</h1></header>
+ <main id="sheet">
+  <button class="wide big" id="resume" hidden>Keep playing</button><button class="wide big" id="play">Play</button>
+  <section><h2>Play against</h2><div class="seg" id="foe">
+   <button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button><button data-v="friend">A friend</button></div></section>
+  <section id="sidebox"><h2>Your pieces</h2><div class="seg two" id="side"><button data-v="1">Ivory, goes first</button><button data-v="-1">Red, goes second</button></div></section>
+  <section><h2>How the pieces move</h2><div id="guide"></div></section>
+ </main></div>
+
+<script src="castle-chess/three.min.js"></script>
+<script src="castle-chess/chess-rules.js"></script>
+<script src="castle-chess/chess-statues.js"></script>
+<script src="castle-chess/chess-game.js"></script>
+</body>
+</html>

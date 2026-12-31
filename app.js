@@ -207,9 +207,75 @@
   function rememberGame(id) {
     titleStore.setString("recent", [id, ...recentIds().filter((r) => r !== id)].slice(0, RECENT_MAX).join(","));
   }
+  // Categories sit side by side. Swiping scrolls the pager; tapping a tab does
+  // the same. The last category is remembered for the next visit.
+  const pager = document.getElementById("menu-pager");
+  const tabBar = document.getElementById("menu-tabs");
+  const menuTabs = [...tabBar.children];
+  const menuPages = [...pager.children];
+  const calmMenu = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let menuPage = Math.max(0, menuTabs.findIndex((t) => t.id === titleStore.getString("category", "")));
+
+  function moveTabBar(at) { // `at` is a page number, with a fraction mid-swipe
+    const a = menuTabs[Math.floor(at)];
+    const b = menuTabs[Math.min(menuTabs.length - 1, Math.floor(at) + 1)];
+    const f = at - Math.floor(at);
+    tabBar.style.setProperty("--bar-x", a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f + "px");
+    tabBar.style.setProperty("--bar-w", (a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f) / 100);
+  }
+  function markPage(i) {
+    menuPage = i;
+    menuTabs.forEach((t, k) => {
+      t.setAttribute("aria-selected", String(k === i));
+      t.tabIndex = k === i ? 0 : -1;
+      menuPages[k].inert = k !== i; // keyboards and screen readers skip pages out of view
+    });
+    updateFade();
+  }
+  function goToPage(i, smooth) {
+    pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calmMenu.matches ? "smooth" : "instant" });
+  }
+  function alignPage() { // after the menu appears or changes width
+    if (!pager.clientWidth) return;
+    const i = menuPage;
+    goToPage(i, false);
+    moveTabBar(i);
+    markPage(i);
+  }
+  let pagerWidth = 0;
+  pager.addEventListener("scroll", () => {
+    // Turning the phone also scrolls the pager; alignPage() handles that.
+    if (!pager.clientWidth || pager.clientWidth !== pagerWidth) return;
+    const at = Math.min(menuPages.length - 1, Math.max(0, pager.scrollLeft / pager.clientWidth));
+    moveTabBar(at);
+    const i = Math.round(at);
+    if (i !== menuPage) {
+      markPage(i);
+      titleStore.setString("category", menuTabs[i].id);
+    }
+  }, { passive: true });
+  new ResizeObserver(() => {
+    pagerWidth = pager.clientWidth;
+    alignPage();
+  }).observe(pager);
+  tabBar.addEventListener("click", (e) => {
+    const i = menuTabs.indexOf(e.target.closest("[role=tab]"));
+    if (i >= 0) goToPage(i, true);
+  });
+  tabBar.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = (menuTabs.indexOf(document.activeElement) + step + menuTabs.length) % menuTabs.length;
+    menuTabs[i].focus({ preventScroll: true });
+    goToPage(i, true);
+  });
+  if (document.fonts) document.fonts.ready.then(() => { if (pager.clientWidth) moveTabBar(menuPage); });
+
   function updateFade() { // fade at the bottom edge while there's more to scroll to
+    const page = menuPages[menuPage];
     titleScreen.classList.toggle("has-more",
-      titleScreen.scrollTop + titleScreen.clientHeight < titleScreen.scrollHeight - 8);
+      page.getBoundingClientRect().bottom > titleScreen.getBoundingClientRect().bottom + 8);
   }
   function renderRecent() {
     const ids = recentIds();
@@ -233,7 +299,7 @@
     onEnter() {
       renderRecent();
       titleScreen.scrollTop = 0;
-      updateFade();
+      alignPage();
     },
   };
 

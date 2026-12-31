@@ -3,12 +3,14 @@
 Free browser games for phones, tablets and computers. No ads, no accounts, no
 downloads. Open the page and play.
 
-Everything is plain HTML, CSS and JavaScript: no framework, no build step, no
-dependencies, and no requests to other sites.
+Everything is plain HTML, CSS and JavaScript: no framework, no build step and no
+requests to other sites. Castle Chess uses one library, Three.js, which is kept
+in this repo.
 
 ## The games
 
-The menu groups the games into four sections. Every game has its own link, so you
+The menu groups the games into four categories. Tap a tab or swipe left and
+right to move between them. Every game has its own link, so you
 can send someone straight to it: add the link below to the site's address.
 
 **Puzzles**
@@ -19,6 +21,7 @@ can send someone straight to it: add the link below to the site's address.
 | Arrow Escape | Tap arrow pieces off the board so the red one can leave | `#arrow-escape` |
 | One Fill Line | Draw one line through every empty square | `#one-fill-line` |
 | Pipe Flow | Turn pipes to connect the tap to the barrel | `#pipe-flow` |
+| Castle Chess | Play chess with stone statues that battle, against the computer or a friend | `castle-chess.html` |
 | Bridge Buddies | Draw a bridge across a river and drive over it; new rivers every time | `bridge-buddies.html` |
 
 **Adventures**
@@ -74,7 +77,8 @@ The repo works as-is on any static host. For **GitHub Pages**:
 | `app.js` | Menu, navigation, saving, and the built-in games |
 | `racer.js` | Turbo Dash rules and tracks, with no drawing code |
 | `styles.css` | Shared styles for the menu, the built-in games and Sir Blob |
-| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html`, `bridge-buddies.html` | Games that are their own page |
+| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html`, `bridge-buddies.html`, `castle-chess.html` | Games that are their own page |
+| `castle-chess/` | Castle Chess: rules and computer player, statues, game code, fonts, and Three.js |
 | `puzzles.js`, `arrow-puzzles.js`, `onefill-puzzles.js` | Generated puzzles (don't edit by hand) |
 | `fonts/` | The Press Start 2P pixel font, served from here |
 | `tools/` | Puzzle generators and test bots (Node.js, not needed to play) |
@@ -125,12 +129,13 @@ node tools/generate-onefill-puzzles.js               # onefill-puzzles.js
 
 ## Tests
 
-Two bots check that levels can be finished, using the games' own code:
+These check the games using their own code:
 
 ```sh
 node tools/turbo-dash-bot.js          # every track with every vehicle
 node tools/pips-coin-hop-bot.js 1     # one level (1-5)
 node tools/pips-coin-hop-bot.js all   # every level; can take over 9 minutes
+node tools/castle-chess-test.js        # chess rules against published move counts
 ```
 
 The other games have no automated tests.

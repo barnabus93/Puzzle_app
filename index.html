@@ -27,13 +27,19 @@
           <p class="arcade-subtitle">Free games. No ads.</p>
         </header>
         <!-- Filled in by app.js with copies of the last two games played -->
-        <section id="recent-section" class="game-section" aria-labelledby="sec-recent" hidden>
-          <h2 id="sec-recent" class="section-title">Recently Played</h2>
-          <div id="recent-tiles" class="game-tiles"></div>
+        <section id="recent-section" class="recent" aria-label="Recently played" hidden>
+          <div id="recent-tiles" class="recent-tiles"></div>
         </section>
 
-        <section class="game-section" aria-labelledby="sec-puzzles">
-          <h2 id="sec-puzzles" class="section-title">Puzzles</h2>
+        <!-- Categories: tap a tab, or swipe the games left and right -->
+        <div id="menu-tabs" class="menu-tabs" role="tablist" aria-label="Game categories">
+          <button id="tab-puzzles" type="button" role="tab" aria-controls="page-puzzles">Puzzles</button>
+          <button id="tab-adventures" type="button" role="tab" aria-controls="page-adventures">Adventures</button>
+          <button id="tab-quick" type="button" role="tab" aria-controls="page-quick">Quick Action</button>
+          <button id="tab-battles" type="button" role="tab" aria-controls="page-battles">Battles</button>
+        </div>
+        <div id="menu-pager" class="menu-pager">
+        <section id="page-puzzles" class="game-page" role="tabpanel" aria-labelledby="tab-puzzles">
           <div class="game-tiles">
             <button class="game-tile" type="button" data-game="slider">
               <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -94,6 +100,23 @@
                 <span class="tile-desc">Turn pipes to connect the flow</span>
               </span>
             </button>
+            <a class="game-tile" href="castle-chess.html">
+              <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="6" fill="#1b1311"/>
+                <path d="M0 46h16v18H6a6 6 0 0 1-6-6zM32 46h16v18H32z" fill="#e2d4b0"/>
+                <path d="M16 46h16v18H16zM48 46h16v12a6 6 0 0 1-6 6H48z" fill="#2c4c56"/>
+                <path d="M7 12h5v4h4v-4h5v4h4v-4h5v9l-3 4v19h3v5H7v-5h3V25l-3-4z" fill="#efe3c8"/>
+                <path d="M16 49v-8a2.500 2.500 0 0 1 5 0v8zM17 29h3v6h-3z" fill="#4a3a28"/>
+                <path d="M38 53h18v-4l-4-5 2-15H40l2 15-4 5z" fill="#a03a2e"/>
+                <circle cx="47" cy="25" r="6" fill="#c9705a"/>
+                <path d="M39 20l-1-9 5 4 4-7 4 7 5-4-1 9z" fill="#e0a93a"/>
+              </svg>
+              <span class="tile-text">
+                <span class="tile-label">CASTLE CHESS</span>
+                <span class="tile-desc">Chess where the pieces battle</span>
+              </span>
+              <span class="tile-badge">New</span>
+            </a>
             <a class="game-tile" href="bridge-buddies.html">
               <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
                 <rect width="64" height="64" rx="6" fill="#8fc0dd"/>
@@ -113,8 +136,7 @@
           </div>
         </section>
 
-        <section class="game-section" aria-labelledby="sec-adventures">
-          <h2 id="sec-adventures" class="section-title">Adventures</h2>
+        <section id="page-adventures" class="game-page" role="tabpanel" aria-labelledby="tab-adventures">
           <div class="game-tiles">
             <a class="game-tile" href="pips-coin-hop.html">
               <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
@@ -180,8 +202,7 @@
           </div>
         </section>
 
-        <section class="game-section" aria-labelledby="sec-quick">
-          <h2 id="sec-quick" class="section-title">Quick Action</h2>
+        <section id="page-quick" class="game-page" role="tabpanel" aria-labelledby="tab-quick">
           <div class="game-tiles">
             <button class="game-tile" type="button" data-game="hen">
               <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -274,8 +295,7 @@
           </div>
         </section>
 
-        <section class="game-section" aria-labelledby="sec-battles">
-          <h2 id="sec-battles" class="section-title">Battles</h2>
+        <section id="page-battles" class="game-page" role="tabpanel" aria-labelledby="tab-battles">
           <div class="game-tiles">
             <button class="game-tile" type="button" data-game="arena">
               <svg class="tile-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -313,6 +333,7 @@
             </button>
           </div>
         </section>
+        </div>
       </div>
       <div class="scanlines"></div>
       <div class="title-fade" aria-hidden="true"></div>
