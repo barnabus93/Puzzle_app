@@ -4,7 +4,7 @@ const T=THREE,R=ChessRules,S=Statues,$=i=>document.getElementById(i),V=(x,y,z)=>
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),io=t=>t<.5?2*t*t:1-(2-2*t)**2/2,out=t=>1-(1-t)**3,inn=t=>t*t*t,lin=t=>t;
 const NAME={p:'pawn',r:'rook',n:'knight',b:'bishop',q:'queen',k:'king'};
-const RULE={k:'One step, any way. Keep him safe: lose him and you lose the game.',q:'Slides any way, as far as she likes.',r:'Slides in straight lines.',b:'Slides corner to corner.',n:'Jumps two squares, then one to the side. Nothing blocks it.',p:'Walks forward, but strikes corner to corner. Reach the far side to turn into a queen.'};
+const RULE={k:'One step, any way. Lose him and you lose the game.',q:'Slides any way, as far as she likes.',r:'Slides in straight lines.',b:'Slides corner to corner.',n:'Jumps in an L shape. Nothing blocks it.',p:'Walks one step, or two on its first move. Strikes on the red squares. Cross the board to become a queen.'};
 const CH=' pnbrqk',letter=p=>p>0?CH[p].toUpperCase():CH[-p],kind=p=>CH[Math.abs(p)];
 
 /* ---------- saved progress (this device only) ---------- */
@@ -255,7 +255,17 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.12,ga
  if(active&&gap<400){slowT=slowT*.96+gap*.04;if(slowT>22&&ratio>.8){ratio=Math.max(.8,ratio*(slowT>34?.72:.86));slowT=12;ren.setPixelRatio(Math.min(devicePixelRatio||1,ratio));ren.setSize(W,H,false)}}
  step(dt)}
 portraits();buildBoard(8);muted();size();
-$('guide').innerHTML=[...'KQRBNP'].map(k=>`<div><img src="${face[k]}" alt=""><p><b>${NAME[k.toLowerCase()]}</b>${RULE[k.toLowerCase()]}</p></div>`).join('');
+/* a tiny 5 by 5 board for each piece: green squares it can reach, arrows for the way it goes */
+function moveMap(k){const O=[[0,-1],[1,0],[0,1],[-1,0]],D=[[1,-1],[1,1],[-1,1],[-1,-1]],far=k==='R'||k==='B'||k==='Q',ways=k==='R'?O:k==='B'?D:k==='N'||k==='P'?[]:[...O,...D],cy=k==='P'?3:2,go=new Map(),mark=(x,y,c)=>go.set(x+','+y,c),mid=n=>n*16+8;
+ for(const[x,y]of ways)for(let i=1;i<=(far?2:1);i++)mark(2+x*i,2+y*i,'#3fbf68');
+ if(k==='N')for(const[x,y]of[[1,2],[2,1]])for(const a of[1,-1])for(const b of[1,-1])mark(2+x*a,2+y*b,'#3fbf68');
+ if(k==='P'){mark(2,2,'#3fbf68');mark(2,1,'#3fbf68');mark(1,2,'#dc5a48');mark(3,2,'#dc5a48')}
+ const tip=(x,y,a)=>`<path d="M-4.500 -4.500L1.500 0L-4.500 4.500" transform="translate(${x} ${y}) rotate(${a})"/>`,line=(x,y,n)=>{const l=Math.hypot(x,y),ux=x/l,uy=y/l,ex=mid(2)+x*16*n+ux*3,ey=mid(cy)+y*16*n+uy*3;return`<path d="M${mid(2)+ux*8} ${mid(cy)+uy*8}L${ex} ${ey}"/>`+tip(ex,ey,Math.atan2(y,x)*180/Math.PI)};
+ let s='';for(let y=0;y<5;y++)for(let x=0;x<5;x++)s+=`<rect x="${x*16}" y="${y*16}" width="16" height="16" fill="${go.get(x+','+y)||((x+y)%2?'#7d979c':'#e3d6b6')}" stroke="#f2e7cf"/>`;
+ s+='<g fill="none" stroke="#1c3a26" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">'+ways.map(([x,y])=>line(x,y,far?2:1)).join('')+(k==='N'?`<path d="M40 32V8H53"/>`+tip(55,8,0):'')+(k==='P'?line(0,-1,2):'')+'</g>';
+ const say={K:'one square in every direction',Q:'any distance in all eight directions',R:'any distance up, down, left and right',B:'any distance along the diagonals, like an X',N:'an L shape: two squares, then one to the side',P:'forward one or two squares; strikes one square diagonally forward'}[k];
+ return`<svg viewBox="0 0 80 80" role="img" aria-label="Moves ${say}">${s}<circle cx="${mid(2)}" cy="${mid(cy)}" r="5.500" fill="#9c2f27" stroke="#fff" stroke-width="1.500"/></svg>`}
+$('guide').innerHTML=[...'KQRBNP'].map(k=>`<div><img src="${face[k]}" alt=""><p><b>${NAME[k.toLowerCase()]}</b>${RULE[k.toLowerCase()]}</p>${moveMap(k)}</div>`).join('');
 [['easy','p'],['medium','n'],['hard','q'],['friend','K']].forEach(([v,k])=>$('foe').querySelector(`[data-v=${v}]`).insertAdjacentHTML('afterbegin',`<img src="${face[k]}" alt="">`));
 warmUp();menu();
 requestAnimationFrame(loop);
