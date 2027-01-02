@@ -63,6 +63,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .sw.on{box-shadow:0 0 0 3px var(--ink)}
 .sw.rnd{background:conic-gradient(#e3342f,#ffd23f,#38c172,#1e88e5,#8e44ad,#e3342f)}
 #tray{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;touch-action:pan-x}
+.cat{flex:none;display:flex;flex-direction:column;gap:4px;width:70px}
+.cat button{flex:1;border:0;border-radius:12px;background:#eef3fb;font-weight:600;font-size:13px;min-height:36px}
+.cat button.on{background:var(--ink);color:#fff}
 .pc img{-webkit-user-drag:none;pointer-events:none}
 #dock.trash{background:#ffd9cc}
 #dock.trash #tray::before{content:'Let go to remove';flex:none;align-self:center;font-weight:700;color:#c0392b;padding:0 6px}
@@ -129,11 +132,35 @@ const TYPES = [
   {id:'wheel',name:'Wheels',w:2,d:2,h:3,k:'wheel'},
   {id:'log4',name:'Log 4',w:4,d:1,h:3,k:'log'},
   {id:'log6',name:'Log 6',w:6,d:1,h:3,k:'log'},
+].map(t => ({ ...t, cat: 'bricks' }));
+/* people: every part is 2 studs wide, 1 deep, 1 brick tall, and faces forward (+z) */
+const SKIN = ['#ffdbac','#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a21'];
+const HAIR = ['#2b1d14','#4a2c17','#7a4a24','#b5651d','#e6be6a','#1a1a1a','#9a9a9a'];
+const PEOPLE = [
+  ['legP','Pants','legs','pants','u',['#1e5aa8','#2d3436','#7a5a3a','#5b6f8a']],
+  ['legS','Skirt','legs','skirt','f',null],
+  ['legH','Shorts','legs','shorts','u',null],
+  ['bodT','T-shirt','body','tee','u',null],
+  ['bodJ','Jacket','body','jacket','m',null],
+  ['bodV','Work vest','body','vest','u',['#ff7f1a','#c6f432']],
+  ['bodB','Blouse','body','blouse','f',null],
+  ['hMs','Short hair','head','short','m',HAIR],
+  ['hMh','Hard hat','head','hardhat','m',['#ffd23f','#f6993f','#ffffff']],
+  ['hMc','Ball cap','head','cap','m',null],
+  ['hMw','Cowboy','head','cowboy','m',['#8d5a3b','#6e4328','#2d3436','#e8d3a2']],
+  ['hMb','Beanie','head','beanie','m',null],
+  ['hFl','Long hair','head','long','f',HAIR],
+  ['hFp','Ponytail','head','pony','f',HAIR],
+  ['hFb','Bun','head','bun','f',HAIR],
+  ['hFt','Pigtails','head','pigtails','f',HAIR],
+  ['hFs','Sun hat','head','sunhat','f',['#e8d3a2','#f66d9b','#ffffff']],
 ];
+for (const [id, name, part, style, g, pal] of PEOPLE) TYPES.push({ id, name, w: 2, d: 1, h: 3, k: 'person', part, style, g, pal, cat: 'people' });
+const HAIRSTYLE = new Set(['short', 'long', 'pony', 'bun', 'pigtails']);
 const T = Object.fromEntries(TYPES.map(t => [t.id, t]));
 const STR = { weak: 120, strong: 500 };   // glue strength per shared stud
 
-const S = { world:'flat', builds:{flat:[],canyon:[]}, nextId:1, type:'b24', rot:0, color:'random', tool:'build', glue:'strong', mode:'build' };
+const S = { cat:'bricks', world:'flat', builds:{flat:[],canyon:[]}, nextId:1, type:'b24', rot:0, color:'random', tool:'build', glue:'strong', mode:'build' };
 let hist = [];
 const pieces = () => S.builds[S.world];
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -221,8 +248,89 @@ function mat(color, k, ghost) {
     : new THREE.MeshStandardMaterial({ color, roughness: k === 'log' ? .8 : .35, transparent: !!ghost, opacity: ghost ? .5 : 1, depthWrite: !ghost });
 }
 function place(g, p) { const t = T[p.type], [fw, fd] = fp(p); g.position.set(p.x + fw / 2 - G / 2, p.l * PH + t.h * PH / 2, p.z + fd / 2 - G / 2); g.rotation.set(0, p.rot * Math.PI / 2, 0); }
+/* rounded box: a box whose edges and corners are bent round (a soft toy look, no studs on heads) */
+function rbox(w, h, d, r, seg = 3) {
+  const g = new THREE.BoxGeometry(w, h, d, seg * 2, seg * 2, seg * 2), P = g.attributes.position, N = g.attributes.normal;
+  const v = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); c.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz)); n.subVectors(v, c);
+    if (n.lengthSq() > 1e-9) { n.normalize(); v.copy(c).addScaledVector(n, r); P.setXYZ(i, v.x, v.y, v.z); N.setXYZ(i, n.x, n.y, n.z); }
+  }
+  return g;
+}
+const sph = (r, seg = 14) => new THREE.SphereGeometry(r, seg, Math.ceil(seg * .7));
+const dome = (r) => new THREE.SphereGeometry(r, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const cyl = (rt, rb, h, seg = 22) => new THREE.CylinderGeometry(rt, rb, h, seg);
+const SHOE = '#2d3436', WHITE = '#f4f6f8', INK = '#1d1d1f';
+function personParts(t, p) {
+  const C = p.color, S = p.skin || SKIN[1], HC = HAIRSTYLE.has(t.style) ? C : (p.hair || HAIR[1]), out = [];
+  const add = (g, col, x = 0, y = 0, z = 0, o = {}) => {
+    if (o.s) g.scale(...o.s); if (o.rx) g.rotateX(o.rx); if (o.ry) g.rotateY(o.ry); if (o.rz) g.rotateZ(o.rz);
+    g.translate(x, y, z); out.push([g, col]);
+  };
+  if (t.part === 'legs') {
+    add(rbox(1.36, .3, .72, .08), C, 0, .44);
+    if (t.style === 'pants') for (const s of [-1, 1]) { add(rbox(.62, .8, .7, .1), C, s * .34, -.08); add(rbox(.64, .14, .84, .06), SHOE, s * .34, -.53, .05); }
+    if (t.style === 'shorts') for (const s of [-1, 1]) { add(rbox(.62, .38, .7, .1), C, s * .34, .12); add(rbox(.48, .42, .54, .1), S, s * .34, -.24); add(rbox(.58, .16, .78, .07), WHITE, s * .34, -.52, .05); }
+    if (t.style === 'skirt') {
+      add(cyl(.6, .8, .56), C, 0, .04, 0, { s: [1, 1, .62] });
+      for (const s of [-1, 1]) { add(rbox(.34, .34, .38, .1), S, s * .3, -.36); add(rbox(.44, .14, .66, .06), '#8e2a3a', s * .3, -.53, .06); }
+    }
+  } else if (t.part === 'body') {
+    const sleeve = t.style === 'vest' ? '#5b6f8a' : C, longSleeve = t.style === 'jacket' || t.style === 'vest';
+    add(rbox(1.24, 1.04, .66, .14), C, 0, -.08);
+    add(cyl(.17, .18, .18, 14), S, 0, .51);
+    for (const s of [-1, 1]) {
+      if (longSleeve) add(rbox(.3, .76, .36, .13), sleeve, s * .78, -.04);
+      else { add(rbox(.34, .34, .4, .13), sleeve, s * .78, .16); add(rbox(.26, .42, .3, .11), S, s * .78, -.19); }
+      add(sph(.16), S, s * .78, -.46);   // mitten hands, not claws
+    }
+    if (t.style === 'jacket') { add(new THREE.BoxGeometry(.04, .96, .02), '#cfd4da', 0, -.08, .335); for (const s of [-1, 1]) add(rbox(.3, .16, .1, .04), C, s * .2, .38, .3, { rz: s * .5 }); }
+    if (t.style === 'vest') for (const y of [.08, -.26]) add(new THREE.BoxGeometry(1.27, .07, .69), '#e8eef2', 0, y);
+    if (t.style === 'blouse') { for (const s of [-1, 1]) add(rbox(.26, .2, .06, .03), WHITE, s * .14, .34, .34, { rz: s * .8 }); for (const y of [.12, -.08, -.28]) add(sph(.035, 8), WHITE, 0, y, .335); }
+    if (t.style === 'tee') add(cyl(.2, .2, .04, 16), WHITE, 0, -.02, .33, { rx: Math.PI / 2 });   // a simple round badge on the chest
+  } else {
+    const f = t.g === 'f';
+    add(rbox(.8, .74, .74, .2, 4), S, 0, -.23);
+    for (const s of [-1, 1]) {
+      add(sph(.085, 12), WHITE, s * .15, -.19, .35, { s: [1, 1, .45] }); add(sph(.05, 10), INK, s * .15, -.19, .385);
+      if (f) { add(new THREE.BoxGeometry(.1, .025, .02), INK, s * .2, -.1, .37, { rz: s * -.5 }); add(sph(.065, 10), '#f19a9a', s * .26, -.33, .35, { s: [1, 1, .3] }); }
+    }
+    add(new THREE.TorusGeometry(.12, .024, 6, 14, Math.PI), INK, 0, -.31, .37, { rz: Math.PI });
+    const cap = () => add(rbox(.88, .3, .82, .14, 4), HC, 0, .1);
+    const backShort = () => add(rbox(.88, .46, .16, .07), HC, 0, -.08, -.35);
+    const backLong = () => { add(rbox(.92, .82, .18, .08), HC, 0, -.18, -.37); for (const s of [-1, 1]) add(rbox(.12, .62, .62, .05), HC, s * .44, -.12, -.06); };
+    switch (t.style) {
+      case 'short': cap(); backShort(); for (const s of [-1, 1]) add(rbox(.08, .22, .2, .03), HC, s * .41, -.06, .12); break;
+      case 'hardhat': backShort(); add(dome(.47), C, 0, .1, 0, { s: [1, .78, 1] }); add(cyl(.53, .53, .05, 28), C, 0, .12); add(rbox(.1, .12, .8, .04), C, 0, .42); break;
+      case 'cap': backShort(); add(dome(.44), C, 0, .12, 0, { s: [1, .7, 1] }); add(rbox(.56, .05, .38, .02), C, 0, .14, .5); add(sph(.05, 8), C, 0, .43); break;
+      case 'cowboy': backShort(); add(cyl(.8, .8, .05, 28), C, 0, .17, 0, { s: [1, 1, .86] }); add(rbox(.62, .34, .56, .14), C, 0, .34); add(cyl(.33, .33, .07, 20), '#3b2a1e', 0, .22, 0, { s: [1, 1, .9] }); break;
+      case 'beanie':
+        backShort(); add(dome(.44), C, 0, .1, 0, { s: [1, .9, 1] }); add(cyl(.45, .45, .14, 24), C, 0, .12); add(sph(.1, 10), WHITE, 0, .5);
+        add(rbox(.72, .26, .18, .09), HC, 0, -.44, .32); add(rbox(.4, .07, .06, .03), HC, 0, -.27, .39); break;
+      case 'long': cap(); backLong(); break;
+      case 'pony': cap(); backShort(); add(rbox(.26, .52, .26, .12), HC, 0, -.12, -.52, { rx: .35 }); add(sph(.08, 10), '#f66d9b', 0, .14, -.45); break;
+      case 'bun': cap(); backShort(); add(sph(.19), HC, 0, .4, -.1); break;
+      case 'pigtails': cap(); backShort(); for (const s of [-1, 1]) { add(rbox(.26, .42, .26, .12), HC, s * .52, -.08, -.08); add(sph(.07, 8), '#ffd23f', s * .47, .12, -.08); } break;
+      case 'sunhat': backLong(); add(dome(.38), C, 0, .14); add(cyl(.82, .82, .035, 30), C, 0, .16); add(cyl(.39, .39, .08, 24), C === WHITE || C === '#ffffff' ? '#f66d9b' : WHITE, 0, .19); break;
+    }
+  }
+  return out;
+}
+const personCache = {};
+function personGeos(t, p) {   // one merged geometry per colour, cached
+  const key = [t.id, p.color, p.skin, p.hair].join('|');
+  if (personCache[key]) return personCache[key];
+  const by = {};
+  for (const [g, c] of personParts(t, p)) (by[c] ??= []).push(g.index ? g.toNonIndexed() : g);
+  return personCache[key] = Object.entries(by).map(([c, gs]) => [mergeGeometries(gs), c]);
+}
 function makeObj(p, ghost) {
   const t = T[p.type], g = new THREE.Group();
+  if (t.k === 'person') {
+    for (const [geo, c] of personGeos(t, p)) { const m = new THREE.Mesh(geo, mat(c, 'person')); m.castShadow = m.receiveShadow = true; g.add(m); }
+    g.traverse(o => o.userData.pid = p.id); place(g, p); return g;
+  }
   const m = new THREE.Mesh(bodyGeo(t), mat(p.color, t.k, ghost));
   m.castShadow = !ghost; m.receiveShadow = !ghost; g.add(m);
   if (t.k === 'glass') g.add(new THREE.LineSegments(edgeGeo(t), lineMat));
@@ -270,6 +378,7 @@ function save() {
 function pushHist() { hist.push(JSON.stringify(pieces())); if (hist.length > 60) hist.shift(); }
 function pickColor(t) {
   if (S.color !== 'random') return S.color;
+  if (t.k === 'person') return rand(t.pal || BRIGHT);
   return t.k === 'log' ? rand(WOOD) : t.k === 'glass' ? '#a0d2eb' : rand(BRIGHT);
 }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -298,11 +407,11 @@ function turnSelected() {   // spin the piece (and anything stacked on it) a qua
   for (const n of np) top = Math.max(top, base + n.off + T[n.p.type].h);
   if (top > MAXL) return hint('No room to turn it there');
   pushHist();
-  for (const n of np) { n.p.x = n.x; n.p.z = n.z; n.p.l = base + n.off; n.p.rot ^= 1; place(objs.get(n.p.id), n.p); }
+  for (const n of np) { n.p.x = n.x; n.p.z = n.z; n.p.l = base + n.off; n.p.rot = (n.p.rot + 1) & 3; place(objs.get(n.p.id), n.p); }
   S.rot = root.rot;   // new pieces follow the same direction
   save(); sfx('click'); ui();
 }
-function turn() { if (S.mode !== 'build') return; if (sel && pieces().includes(sel)) turnSelected(); else { S.rot ^= 1; ui(); } }
+function turn() { if (S.mode !== 'build') return; if (sel && pieces().includes(sel)) turnSelected(); else { S.rot = (S.rot + 1) & 3; ui(); } }
 
 function tapBuild(e) {
   cast(e); const h = hitScene(); if (!h) { if (sel) setSel(null); return; }
@@ -368,7 +477,14 @@ function endDrag(cancel, e) {
     hist.pop(); if (!d.isNew) setSel(d.items[0].p); return;
   }
   setSel(d.items[0].p);
-  if (d.isNew) pieces().push(d.items[0].p);
+  if (d.isNew) {
+    const np = d.items[0].p;
+    if (T[np.type].k === 'person') {
+      const under = pieces().find(q => T[q.type].k === 'person' && q.l + T[q.type].h === np.l && overlapRect(q, np));
+      if (under && under.skin && under.skin !== np.skin) { np.skin = under.skin; pieceGroup.remove(d.items[0].o); const o = makeObj(np); objs.set(np.id, o); pieceGroup.add(o); }
+    }
+    pieces().push(np);
+  }
   else if (d.items.every(it => it.p.x === it.x0 && it.p.z === it.z0 && it.p.l === it.l0)) { hist.pop(); return; }
   save(); sfx('click');
 }
@@ -380,6 +496,7 @@ addEventListener('pointermove', e => {
     if (dy < -18 && Math.abs(dy) > Math.abs(dx)) {   // pulled up out of the tray: new piece
       S.type = trayDown.type; S.tool = 'build'; ui(); trayDown = null;
       const p = { id: S.nextId++, type: S.type, x: 0, z: 0, l: 0, rot: S.rot, color: pickColor(T[S.type]) };
+      if (T[S.type].k === 'person') { p.skin = rand(SKIN); p.hair = rand(HAIR); }
       const o = makeObj(p); objs.set(p.id, o); pieceGroup.add(o);
       beginDrag([p], e.pointerId, true); updateDrag(e);
     }
@@ -521,7 +638,13 @@ function hint(s) { const h = $('#hint'); h.textContent = s; h.style.opacity = 1;
 
 /* ---------- UI ---------- */
 $('#colors').innerHTML = `<button class="sw rnd" data-c="random" aria-label="Random colors"></button>` + PALETTE.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
-$('#tray').innerHTML = TYPES.map(t => `<button class="pc" data-p="${t.id}"><i></i>${t.name}</button>`).join('');
+const thumbs = {};
+function renderTray() {
+  $('#tray').innerHTML = `<div class="cat" role="tablist">${[['bricks', 'Bricks'], ['people', 'People']].map(([c, n]) => `<button data-cat="${c}" role="tab" aria-selected="${S.cat === c}" class="${S.cat === c ? 'on' : ''}">${n}</button>`).join('')}</div>`
+    + TYPES.filter(t => t.cat === S.cat).map(t => `<button class="pc${t.id === S.type ? ' on' : ''}" data-p="${t.id}">${thumbs[t.id] ? `<img src="${thumbs[t.id]}" alt="" draggable="false">` : '<i></i>'}${t.name}</button>`).join('');
+  $('#tray').scrollLeft = 0;
+}
+renderTray();
 function ui() {
   document.querySelectorAll('#worldSeg button').forEach(b => b.classList.toggle('on', b.dataset.w === S.world));
   document.querySelectorAll('#toolSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tool));
@@ -534,14 +657,14 @@ function ui() {
   const wheels = phys && hinges.length > 0;
   $('#fwd').hidden = $('#back').hidden = !wheels;
   $('#ptip').textContent = wheels ? 'Tap anywhere to fire the cannon. Hold Drive to roll anything on wheels.' : 'Tap anywhere to fire the cannon. Add a Wheels block to build something you can drive.';
-  $('#turn').textContent = sel ? 'Turn piece ↻' : S.rot ? 'Turn ↻ 90°' : 'Turn ↻';
+  $('#turn').textContent = sel ? 'Turn piece ↻' : S.rot ? `Turn ↻ ${S.rot * 90}°` : 'Turn ↻';
   $('#turn').classList.toggle('go', !!sel);
 }
 $('#worldSeg').onclick = e => { const w = e.target.dataset.w; if (w && w !== S.world) setWorld(w); };
 $('#toolSeg').onclick = e => { const t = e.target.dataset.t; if (t) { S.tool = t; sel = null; ui(); hint(t === 'build' ? 'Pull a piece up out of the tray onto the board' : t === 'paint' ? 'Tap a piece to paint it' : 'Tap a piece to remove it'); } };
 $('#glueSeg').onclick = e => { const g = e.target.dataset.g; if (g) { S.glue = g; stopPhysics(); startPhysics(); ui(); hint(g === 'off' ? 'Loose: pieces just rest on each other' : g === 'weak' ? 'Weak snaps: easy to break apart' : 'Strong snaps: like real bricks'); } };
 $('#colors').onclick = e => { const c = e.target.dataset.c; if (c) { S.color = c; ui(); } };
-$('#tray').onclick = e => { const b = e.target.closest('.pc'); if (b) { S.type = b.dataset.p; if (S.tool !== 'build') S.tool = 'build'; sel = null; ui(); hint('Pull it up onto the board'); } };
+$('#tray').onclick = e => { const c = e.target.closest('[data-cat]'); if (c) { S.cat = c.dataset.cat; renderTray(); return; } const b = e.target.closest('.pc'); if (b) { S.type = b.dataset.p; if (S.tool !== 'build') S.tool = 'build'; sel = null; ui(); hint('Pull it up onto the board'); } };
 $('#turn').onclick = turn;
 function undo() { if (S.mode !== 'build' || !hist.length) return; sel = null; ui(); const a = JSON.parse(hist.pop()); pieces().length = 0; pieces().push(...a); renderPieces(); save(); }
 $('#undo').onclick = undo;
@@ -579,7 +702,9 @@ function demo() {
     mk('b22', x + 1, z, l + 4, 0, '#ffd23f'), mk('glass', x + 3, z, l + 4, 1, '#a0d2eb'), mk('p24', x + 1, z, l + 7, 0, '#ffffff')];
   const tower = []; for (let k = 0; k < 8; k++) tower.push(mk('b24', 24, 13, k * 3, 0, BRIGHT[k % 7]));
   const flat = [...car(12, 24, 0), ...tower, mk('arch', 23, 20, 0, 0, '#f6993f'), mk('b14', 23, 20, 6, 0, '#38c172'),
-    mk('log4', 13, 13, 0, 0, WOOD[0]), mk('log4', 13, 16, 0, 0, WOOD[1]), mk('log4', 13, 13, 3, 1, WOOD[2]), mk('log4', 16, 13, 3, 1, WOOD[0])];
+    mk('log4', 13, 13, 0, 0, WOOD[0]), mk('log4', 13, 16, 0, 0, WOOD[1]), mk('log4', 13, 13, 3, 1, WOOD[2]), mk('log4', 16, 13, 3, 1, WOOD[0]),
+    ...[['legP', '#1e5aa8'], ['bodV', '#ff7f1a'], ['hMh', '#ffd23f']].map(([ty, c], k) => ({ ...mk(ty, 20, 15, k * 3, 0, c), skin: SKIN[2], hair: HAIR[1] })),
+    ...[['legS', '#8e44ad'], ['bodB', '#f66d9b'], ['hFp', HAIR[3]]].map(([ty, c], k) => ({ ...mk(ty, 9, 21, k * 3, 0, c), skin: SKIN[4], hair: HAIR[3] }))];
   const canyon = car(9, 20, CLIFF);
   return { flat, canyon };
 }
@@ -592,16 +717,16 @@ function makeThumbs() {
     const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(3, 6, 4); sc.add(dl);
     const c = new THREE.PerspectiveCamera(30, 1, .1, 100);
     TYPES.forEach((t, i) => {
-      const o = makeObj({ id: -1, type: t.id, x: 0, z: 0, l: 0, rot: 0, color: t.k === 'log' ? WOOD[0] : t.k === 'glass' ? '#7fc0e6' : BRIGHT[i % 7] });
+      const o = makeObj({ id: -1, type: t.id, x: 0, z: 0, l: 0, rot: 0, skin: SKIN[1], hair: HAIR[2], color: t.pal ? t.pal[0] : t.k === 'log' ? WOOD[0] : t.k === 'glass' ? '#7fc0e6' : BRIGHT[i % 7] });
       o.position.set(0, 0, 0); sc.add(o);
-      const R = Math.hypot(t.w + (t.k === 'wheel' ? .8 : 0), t.d, t.h * PH) / 2 + .35;
+      const R = t.k === 'person' ? (t.part === 'head' ? .62 : .95) : Math.hypot(t.w + (t.k === 'wheel' ? .8 : 0), t.d, t.h * PH) / 2 + .35;
       c.position.copy(new THREE.Vector3(1, .85, 1.3).normalize().multiplyScalar(R / Math.sin(Math.PI / 12))); c.lookAt(0, 0, 0);
       r.render(sc, c);
-      const img = new Image(); img.src = r.domElement.toDataURL(); img.alt = ''; img.draggable = false;
-      $(`.pc[data-p="${t.id}"] i`).replaceWith(img); sc.remove(o);
+      thumbs[t.id] = r.domElement.toDataURL(); sc.remove(o);
     });
     r.dispose(); r.forceContextLoss();
   } catch (e) {}
+  renderTray();
 }
 
 /* ---------- loop & boot ---------- */

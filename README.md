@@ -40,7 +40,7 @@ can send someone straight to it: add the link below to the site's address.
 | Bubble Blast | Aim, shoot and match 3 or more bubbles | `#bubble-blast` |
 | Space Ranger | Steer an auto-firing ship through the solar system | `#space-ranger` |
 | Turbo Dash | Race 3 vehicles on 4 tracks, dodging obstacles | `#turbo-dash` |
-| Block Works | Build with 3D bricks, wheels and arches, then switch on physics to drive, test bridges and fire a cannon | `block-works.html` |
+| Block Works | Build with 3D bricks, wheels, arches and block people, then switch on physics to drive, test bridges and fire a cannon | `block-works.html` |
 
 **Battles**
 
