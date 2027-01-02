@@ -4,8 +4,8 @@ Free browser games for phones, tablets and computers. No ads, no accounts, no
 downloads. Open the page and play.
 
 Everything is plain HTML, CSS and JavaScript: no framework, no build step and no
-requests to other sites. Castle Chess uses one library, Three.js, which is kept
-in this repo.
+requests to other sites. Castle Chess and Block Works use Three.js, and Block Works also uses the
+cannon-es physics library. Both are kept in this repo.
 
 ## The games
 
@@ -40,6 +40,7 @@ can send someone straight to it: add the link below to the site's address.
 | Bubble Blast | Aim, shoot and match 3 or more bubbles | `#bubble-blast` |
 | Space Ranger | Steer an auto-firing ship through the solar system | `#space-ranger` |
 | Turbo Dash | Race 3 vehicles on 4 tracks, dodging obstacles | `#turbo-dash` |
+| Block Works | Build with 3D bricks, wheels and arches, then switch on physics to drive, test bridges and fire a cannon | `block-works.html` |
 
 **Battles**
 
@@ -77,7 +78,8 @@ The repo works as-is on any static host. For **GitHub Pages**:
 | `app.js` | Menu, navigation, saving, and the built-in games |
 | `racer.js` | Turbo Dash rules and tracks, with no drawing code |
 | `styles.css` | Shared styles for the menu, the built-in games and Sir Blob |
-| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html`, `bridge-buddies.html`, `castle-chess.html` | Games that are their own page |
+| `sir-blob.html`, `pips-coin-hop.html`, `pips-quest.html`, `bridge-buddies.html`, `castle-chess.html`, `block-works.html` | Games that are their own page |
+| `block-works/` | Three.js, cannon-es and the Fredoka font used by Block Works, with their licenses |
 | `castle-chess/` | Castle Chess: rules and computer player, statues, game code, fonts, and Three.js |
 | `puzzles.js`, `arrow-puzzles.js`, `onefill-puzzles.js` | Generated puzzles (don't edit by hand) |
 | `fonts/` | The Press Start 2P pixel font, served from here |

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Block Works</title>
+<meta name="description" content="A 3D building-block sandbox game. Snap bricks, plates, arches, logs, windows and wheel axles onto a studded baseplate or across a canyon, and paint them any color. Then switch on physics to test the build, drive wheeled vehicles across bridges and knock towers down with a cannon. Plays like a digital toy-brick set crossed with a physics bridge builder.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(block-works/fredoka-500.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(block-works/fredoka-600.woff2) format('woff2')}
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(block-works/fredoka-700.woff2) format('woff2')}
+:root{--ink:#1c2740;--sun:#ffc928;--sky:#8fd3ff;--paper:#fffdf7;--accent:#ff6b2c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--sky);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{border:0;background:#fff;border-radius:14px;min-height:44px;padding:0 14px;font-weight:600;font-size:15px;box-shadow:0 3px 0 #0002}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0002}
+.go{background:var(--accent);color:#fff}
+.seg{display:flex;background:#fff;border-radius:14px;padding:3px;box-shadow:0 3px 0 #0002}
+.seg button{border:0;background:none;border-radius:11px;min-height:38px;padding:0 12px;font-weight:600;font-size:15px}
+.seg button.on{background:var(--sun)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./block-works/three.module.min.js","three/addons/controls/OrbitControls.js":"./block-works/OrbitControls.js","three/addons/utils/BufferGeometryUtils.js":"./block-works/BufferGeometryUtils.js","cannon-es":"./block-works/cannon-es.js"}}</script>
+</head>
+<body>
+<style>
+#stage{position:relative;flex:1;min-height:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{font-weight:700;font-size:24px;line-height:1.05;margin-right:auto;color:var(--ink)}
+.back{display:grid;place-items:center;width:44px;padding:0}
+.back svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:440px){#top{gap:6px;padding-inline:8px}.brand{font-size:18px}#top .seg button{padding:0 8px}#play{padding:0 10px}}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#1c2740d9;color:#fff;padding:6px 14px;border-radius:99px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:600}
+</style>
+<div id="stage">
+  <div id="loading">Opening the brick box…</div>
+  <div id="top">
+    <a class="btn back" href="index.html" aria-label="Back to Arcade"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="brand">Block Works</div>
+    <div class="seg" id="worldSeg"><button data-w="flat">Flat</button><button data-w="canyon">Canyon</button></div>
+    <button id="play" class="btn go">Test it!</button>
+  </div>
+  <div id="hint">Pull pieces up from the tray · tap one to select · hold to move</div>
+</div>
+
+<style>
+#dock{background:var(--paper);border-radius:22px 22px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 0 #0001}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#bdock>.row:first-child{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 5px;margin:-2px -2px 3px}
+#bdock>.row:first-child>*{flex:none}
+.seg button{padding:0 10px}
+#colors{flex-wrap:nowrap;overflow-x:auto;padding:3px}
+.sw{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0003;padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.sw.rnd{background:conic-gradient(#e3342f,#ffd23f,#38c172,#1e88e5,#8e44ad,#e3342f)}
+#tray{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;touch-action:pan-x}
+.pc img{-webkit-user-drag:none;pointer-events:none}
+#dock.trash{background:#ffd9cc}
+#dock.trash #tray::before{content:'Let go to remove';flex:none;align-self:center;font-weight:700;color:#c0392b;padding:0 6px}
+.pc{flex:none;width:76px;border:0;background:#eef3fb;border-radius:14px;padding:4px 2px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pc img,.pc i{width:60px;height:60px;display:block}
+.pc.on{background:var(--sun)}
+.lbl{font-weight:600;font-size:14px}
+.tip{margin:0;font-size:13px;opacity:.75}
+</style>
+<div id="dock">
+  <div id="bdock">
+    <div class="row">
+      <div class="seg" id="toolSeg"><button data-t="build">Build</button><button data-t="paint">Paint</button><button data-t="remove">Remove</button></div>
+      <button class="btn" id="turn">Turn</button>
+      <button class="btn" id="undo">Undo</button>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+    <div class="row" id="colors"></div>
+    <div id="tray"></div>
+  </div>
+  <div id="pdock" hidden>
+    <div class="row"><span class="lbl">Snap strength</span>
+      <div class="seg" id="glueSeg"><button data-g="off">Loose</button><button data-g="weak">Weak</button><button data-g="strong">Strong</button></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="back">◀ Reverse</button>
+      <button class="btn go" id="fwd">Drive ▶</button>
+      <button class="btn" id="reset">Rebuild</button>
+    </div>
+    <p class="tip" id="ptip">Tap anywhere to fire the cannon.</p>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as CANNON from 'cannon-es';
+{
+const $ = s => document.querySelector(s);
+const G = 42, PH = 0.4, MAXL = 90, GRAV = 25;
+const GAP0 = 18, GAP1 = 23, CLIFF = 12;          // canyon: cells 18..23 are the river
+const OLD_SHIFT = 9;                              // builds saved on the old 24-stud board move to the center
+const KEY = 'blockworks.v1';
+const PALETTE = ['#e3342f','#f6993f','#ffd23f','#38c172','#1e88e5','#8e44ad','#f66d9b','#ffffff','#2d3436','#7a7f87','#8d5a3b','#a0d2eb'];
+const BRIGHT = PALETTE.slice(0, 9);
+const WOOD = ['#8d5a3b','#a86b3f','#6e4328'];
+const TYPES = [
+  {id:'b11',name:'1×1',w:1,d:1,h:3,k:'brick'},
+  {id:'b12',name:'1×2',w:2,d:1,h:3,k:'brick'},
+  {id:'b13',name:'1×3',w:3,d:1,h:3,k:'brick'},
+  {id:'b14',name:'1×4',w:4,d:1,h:3,k:'brick'},
+  {id:'b15',name:'1×5',w:5,d:1,h:3,k:'brick'},
+  {id:'b22',name:'2×2',w:2,d:2,h:3,k:'brick'},
+  {id:'b23',name:'2×3',w:3,d:2,h:3,k:'brick'},
+  {id:'b24',name:'2×4',w:4,d:2,h:3,k:'brick'},
+  {id:'p22',name:'Plate 2×2',w:2,d:2,h:1,k:'brick'},
+  {id:'p24',name:'Plate 2×4',w:4,d:2,h:1,k:'brick'},
+  {id:'p28',name:'Plate 2×8',w:8,d:2,h:1,k:'brick'},
+  {id:'arch',name:'Arch',w:4,d:1,h:6,k:'arch'},
+  {id:'glass',name:'Window',w:2,d:1,h:3,k:'glass'},
+  {id:'wheel',name:'Wheels',w:2,d:2,h:3,k:'wheel'},
+  {id:'log4',name:'Log 4',w:4,d:1,h:3,k:'log'},
+  {id:'log6',name:'Log 6',w:6,d:1,h:3,k:'log'},
+];
+const T = Object.fromEntries(TYPES.map(t => [t.id, t]));
+const STR = { weak: 120, strong: 500 };   // glue strength per shared stud
+
+const S = { world:'flat', builds:{flat:[],canyon:[]}, nextId:1, type:'b24', rot:0, color:'random', tool:'build', glue:'strong', mode:'build' };
+let hist = [];
+const pieces = () => S.builds[S.world];
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fp = p => { const t = T[p.type]; return p.rot & 1 ? [t.d, t.w] : [t.w, t.d]; };
+const ground = (i, j) => S.world === 'canyon' && (i < GAP0 || i > GAP1) ? CLIFF : 0;
+
+/* ---------- sound ---------- */
+let ac = null;
+function sfx(kind) {
+  try {
+    ac ??= new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+    if (kind === 'click') {
+      const o = ac.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(900, t + .04);
+      g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(g); o.start(t); o.stop(t + .08);
+    } else {
+      const len = kind === 'boom' ? .45 : .07, b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+      const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter();
+      f.type = kind === 'boom' ? 'lowpass' : 'highpass'; f.frequency.value = kind === 'boom' ? 380 : 1800;
+      g.gain.value = kind === 'boom' ? .5 : .18; s.connect(f); f.connect(g); s.start(t);
+    }
+  } catch (e) {}
+}
+let lastSnap = 0;
+const snapSfx = () => { const n = performance.now(); if (n - lastSnap > 60) { lastSnap = n; sfx('snap'); } };
+
+/* ---------- scene ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#8fd3ff'); scene.fog = new THREE.Fog('#8fd3ff', 110, 250);
+const cam = new THREE.PerspectiveCamera(45, 1, .1, 400); cam.position.set(32, 33, 43);
+cam.layers.enable(1);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.target.set(0, 2, 0); ctl.enableDamping = true; ctl.maxPolarAngle = 1.5; ctl.minDistance = 5; ctl.maxDistance = 140;
+scene.add(new THREE.HemisphereLight('#ffffff', '#7a8b6a', 1.9));
+const sun = new THREE.DirectionalLight('#fff6e6', 2.6); sun.position.set(22, 45, 18); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 110 }); sun.shadow.bias = -.0005;
+sun.shadow.camera.layers.enable(1);
+scene.add(sun);
+const terrain = new THREE.Group(), pieceGroup = new THREE.Group(), fx = new THREE.Group();
+scene.add(terrain, pieceGroup, fx);
+let groundMeshes = [];
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- geometry ---------- */
+const studGeo = new THREE.CylinderGeometry(.3, .3, .18, 18);
+const ni = g => g.index ? g.toNonIndexed() : g;
+function studsAt(w, d, y) { const gs = []; for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const g = studGeo.clone(); g.translate(-w / 2 + .5 + i, y + .09, -d / 2 + .5 + j); gs.push(g); } return gs; }
+const geoCache = {};
+function bodyGeo(t) {
+  if (geoCache[t.id]) return geoCache[t.id];
+  const H = t.h * PH, parts = [];
+  if (t.k === 'brick' || t.k === 'glass') parts.push(new THREE.BoxGeometry(t.w - .04, H - .02, t.d - .04), ...studsAt(t.w, t.d, H / 2 - .01));
+  else if (t.k === 'log') { const c = new THREE.CylinderGeometry(.5, .5, t.w - .04, 22); c.rotateZ(Math.PI / 2); c.scale(1, 1.2, 1); parts.push(c); }
+  else if (t.k === 'wheel') { const b = new THREE.BoxGeometry(t.w - .04, .9, t.d - .04); b.translate(0, .15, 0); const ax = new THREE.CylinderGeometry(.12, .12, t.w + .3, 10); ax.rotateZ(Math.PI / 2); ax.translate(0, -H / 2 + .54, 0); parts.push(b, ax, ...studsAt(t.w, t.d, H / 2 - .01)); }
+  else if (t.k === 'arch') {
+    const hw = t.w / 2, hh = H / 2, s = new THREE.Shape();
+    s.moveTo(-hw, -hh); s.lineTo(-1, -hh); s.lineTo(-1, -.2); s.absarc(0, -.2, 1, Math.PI, 0, true); s.lineTo(1, -hh); s.lineTo(hw, -hh); s.lineTo(hw, hh); s.lineTo(-hw, hh); s.lineTo(-hw, -hh);
+    const e = new THREE.ExtrudeGeometry(s, { depth: t.d - .04, bevelEnabled: false, curveSegments: 24 }); e.translate(0, 0, -(t.d - .04) / 2); e.deleteAttribute('uv');
+    parts.push(e, ...studsAt(t.w, t.d, hh - .01).map(g => { g.deleteAttribute('uv'); return g; }));
+  }
+  const g = mergeGeometries(parts.map(ni)); g.computeBoundingSphere();
+  return geoCache[t.id] = g;
+}
+const edgeCache = {};
+const edgeGeo = t => edgeCache[t.id] ??= new THREE.EdgesGeometry(new THREE.BoxGeometry(t.w - .04, t.h * PH - .02, t.d - .04));
+const lineMat = new THREE.LineBasicMaterial({ color: '#ffffff' });
+const tireGeo = new THREE.CylinderGeometry(.56, .56, .34, 26).rotateZ(Math.PI / 2);
+const hubGeo = new THREE.CylinderGeometry(.3, .3, .36, 16).rotateZ(Math.PI / 2);
+const tireMat = new THREE.MeshStandardMaterial({ color: '#25272b', roughness: .85 });
+const hubMat = new THREE.MeshStandardMaterial({ color: '#d4d8de', roughness: .35, metalness: .3 });
+const matCache = {};
+function mat(color, k, ghost) {
+  const key = color + k + (ghost ? 'g' : '');
+  if (matCache[key]) return matCache[key];
+  return matCache[key] = k === 'glass'
+    ? new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity: ghost ? .25 : .45, roughness: .05, depthWrite: false })
+    : new THREE.MeshStandardMaterial({ color, roughness: k === 'log' ? .8 : .35, transparent: !!ghost, opacity: ghost ? .5 : 1, depthWrite: !ghost });
+}
+function place(g, p) { const t = T[p.type], [fw, fd] = fp(p); g.position.set(p.x + fw / 2 - G / 2, p.l * PH + t.h * PH / 2, p.z + fd / 2 - G / 2); g.rotation.set(0, p.rot * Math.PI / 2, 0); }
+function makeObj(p, ghost) {
+  const t = T[p.type], g = new THREE.Group();
+  const m = new THREE.Mesh(bodyGeo(t), mat(p.color, t.k, ghost));
+  m.castShadow = !ghost; m.receiveShadow = !ghost; g.add(m);
+  if (t.k === 'glass') g.add(new THREE.LineSegments(edgeGeo(t), lineMat));
+  if (t.k === 'wheel') for (const s of [-1, 1]) {
+    const w = new THREE.Group(), a = new THREE.Mesh(tireGeo, tireMat), b = new THREE.Mesh(hubGeo, hubMat);
+    a.castShadow = !ghost; w.add(a, b); w.position.set(s * (t.w / 2 + .2), -t.h * PH / 2 + .54, 0); w.userData.wheel = s; g.add(w);
+  }
+  g.traverse(o => o.userData.pid = p.id);
+  place(g, p); return g;
+}
+
+/* ---------- terrain ---------- */
+function tbox(w, h, d, color, x, y, z, hit = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: .85 }));
+  m.position.set(x, y, z); m.receiveShadow = true; terrain.add(m); if (hit) groundMeshes.push(m); return m;
+}
+function studField(i0, i1, y, color) {
+  const im = new THREE.InstancedMesh(studGeo, new THREE.MeshStandardMaterial({ color, roughness: .6 }), (i1 - i0) * G), M = new THREE.Matrix4();
+  let k = 0; for (let i = i0; i < i1; i++) for (let j = 0; j < G; j++) { M.makeTranslation(i + .5 - G / 2, y + .09, j + .5 - G / 2); im.setMatrixAt(k++, M); }
+  im.receiveShadow = true; terrain.add(im);
+}
+function buildTerrain() {
+  terrain.clear(); groundMeshes = [];
+  const out = new THREE.Mesh(new THREE.CircleGeometry(260, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6fbf5f', roughness: 1 }));
+  out.position.y = -.62; out.receiveShadow = true; terrain.add(out);
+  if (S.world === 'flat') { tbox(G, .6, G, '#4caf50', 0, -.3, 0); studField(0, G, 0, '#58bd5c'); return; }
+  const top = CLIFF * PH, rw = GAP1 - GAP0 + 1, lw = GAP0, rgw = G - GAP1 - 1;
+  tbox(lw, top + .35, G, '#a07e5e', lw / 2 - G / 2, (top - .25 - .6) / 2, 0);
+  tbox(lw, .25, G, '#4caf50', lw / 2 - G / 2, top - .125, 0);
+  tbox(rgw, top + .35, G, '#a07e5e', G / 2 - rgw / 2, (top - .25 - .6) / 2, 0);
+  tbox(rgw, .25, G, '#4caf50', G / 2 - rgw / 2, top - .125, 0);
+  tbox(rw, .6, G, '#d9c38c', GAP0 + rw / 2 - G / 2, -.3, 0);
+  studField(0, GAP0, top, '#58bd5c'); studField(GAP1 + 1, G, top, '#58bd5c'); studField(GAP0, GAP1 + 1, 0, '#e2cf98');
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(rw, G + 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2f8ee0', transparent: true, opacity: .55, roughness: .15, depthWrite: false }));
+  water.position.set(GAP0 + rw / 2 - G / 2, 1.5, 0); terrain.add(water);
+}
+
+/* ---------- building ---------- */
+const objs = new Map();
+function renderPieces() { pieceGroup.clear(); objs.clear(); for (const p of pieces()) { const o = makeObj(p); objs.set(p.id, o); pieceGroup.add(o); } }
+function colTop(i, j) { let h = ground(i, j); for (const p of pieces()) { const [fw, fd] = fp(p); if (i >= p.x && i < p.x + fw && j >= p.z && j < p.z + fd) h = Math.max(h, p.l + T[p.type].h); } return h; }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ builds: S.builds, world: S.world, g: G })); } catch (e) {}
+}
+function pushHist() { hist.push(JSON.stringify(pieces())); if (hist.length > 60) hist.shift(); }
+function pickColor(t) {
+  if (S.color !== 'random') return S.color;
+  return t.k === 'log' ? rand(WOOD) : t.k === 'glass' ? '#a0d2eb' : rand(BRIGHT);
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function cast(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)); ray.setFromCamera(ndc, cam); }
+const hitScene = () => ray.intersectObjects([...groundMeshes, pieceGroup], true).find(h => h.object.isMesh);
+const pieceOf = h => h && h.object.userData.pid != null ? pieces().find(p => p.id === h.object.userData.pid) : null;
+/* ---------- selection & turning ---------- */
+let sel = null, selHinted = false;
+const selBox = new THREE.BoxHelper(undefined, '#ff6b2c');
+selBox.material.depthTest = false; selBox.material.transparent = true; selBox.renderOrder = 10; selBox.visible = false; scene.add(selBox);
+function setSel(p) {
+  sel = p; ui();
+  if (p && !selHinted) { selHinted = true; hint('Tap Turn to rotate the outlined piece'); }
+}
+function turnSelected() {   // spin the piece (and anything stacked on it) a quarter turn around its center
+  const stack = stackFrom(sel), root = sel, [rw, rd] = fp(root), px = root.x + rw / 2, pz = root.z + rd / 2;
+  const np = stack.map(p => {
+    const [w, d] = fp(p), cx = p.x + w / 2 - px, cz = p.z + d / 2 - pz;
+    return { p, x: Math.round(px + cz - d / 2), z: Math.round(pz - cx - w / 2), w: d, d: w, off: p.l - root.l };
+  });
+  let sx = 0, sz = 0;
+  for (const n of np) { sx = Math.max(sx, -n.x); sz = Math.max(sz, -n.z); }
+  for (const n of np) { sx = Math.min(sx, G - n.w - n.x); sz = Math.min(sz, G - n.d - n.z); }
+  const ex = new Set(stack.map(p => p.id)); let base = 0, top = 0;
+  for (const n of np) { n.x += sx; n.z += sz; for (let i = n.x; i < n.x + n.w; i++) for (let j = n.z; j < n.z + n.d; j++) base = Math.max(base, colTopEx(i, j, ex) - n.off); }
+  for (const n of np) top = Math.max(top, base + n.off + T[n.p.type].h);
+  if (top > MAXL) return hint('No room to turn it there');
+  pushHist();
+  for (const n of np) { n.p.x = n.x; n.p.z = n.z; n.p.l = base + n.off; n.p.rot ^= 1; place(objs.get(n.p.id), n.p); }
+  S.rot = root.rot;   // new pieces follow the same direction
+  save(); sfx('click'); ui();
+}
+function turn() { if (S.mode !== 'build') return; if (sel && pieces().includes(sel)) turnSelected(); else { S.rot ^= 1; ui(); } }
+
+function tapBuild(e) {
+  cast(e); const h = hitScene(); if (!h) { if (sel) setSel(null); return; }
+  if (S.tool === 'build') { setSel(pieceOf(h)); return; }   // pieces only come from the tray; a tap selects
+  const p = pieceOf(h); if (!p) return;
+  pushHist();
+  if (S.tool === 'paint') { p.color = S.color === 'random' ? pickColor(T[p.type]) : S.color; }
+  else { pieces().splice(pieces().indexOf(p), 1); }
+  renderPieces(); save(); sfx(S.tool === 'paint' ? 'click' : 'snap');
+}
+
+/* ---------- hold & drag ---------- */
+let drag = null, holdT = 0, trayDown = null, lastPt = null;
+const overlapRect = (a, b) => { const [aw, ad] = fp(a), [bw, bd] = fp(b); return a.x < b.x + bw && b.x < a.x + aw && a.z < b.z + bd && b.z < a.z + ad; };
+function stackFrom(p) {   // a brick plus everything resting on it, like lifting real bricks
+  const out = [p];
+  for (let k = 0; k < out.length; k++) { const c = out[k], top = c.l + T[c.type].h; for (const q of pieces()) if (q.l === top && !out.includes(q) && overlapRect(c, q)) out.push(q); }
+  return out;
+}
+const setLayer = (o, n) => o.traverse(c => c.layers.set(n));
+const overDock = e => { const r = $('#dock').getBoundingClientRect(); return e.clientY >= r.top && e.clientX >= r.left && e.clientX <= r.right; };
+function colTopEx(i, j, ex) { let h = ground(i, j); for (const p of pieces()) { if (ex.has(p.id)) continue; const [fw, fd] = fp(p); if (i >= p.x && i < p.x + fw && j >= p.z && j < p.z + fd) h = Math.max(h, p.l + T[p.type].h); } return h; }
+function beginDrag(list, pid, isNew, grab) {
+  pushHist();
+  drag = { pid, isNew, grab, ok: false, items: list.map(p => ({ p, o: objs.get(p.id), x0: p.x, z0: p.z, l0: p.l })) };
+  for (const it of drag.items) setLayer(it.o, 1);
+  ctl.enabled = false;
+  try { navigator.vibrate?.(15); } catch (e) {}
+  sfx('click'); hint(isNew ? 'Drag it into place, let go to drop' : 'Let go to drop · drag onto the tray to remove');
+}
+function updateDrag(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  $('#dock').classList.toggle('trash', !drag.isNew && overDock(e));
+  cast(e); const h = inside && hitScene();
+  drag.ok = false;
+  if (h) {
+    const root = drag.items[0], [fw, fd] = fp(root.p);
+    const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    const pt = h.point.clone().addScaledVector(n, .05);
+    const [gx, gz] = drag.grab || [Math.floor((fw - 1) / 2), Math.floor((fd - 1) / 2)];
+    let dx = Math.floor(pt.x + G / 2) - gx - root.x0, dz = Math.floor(pt.z + G / 2) - gz - root.z0;
+    let lx = -1e9, hx = 1e9, lz = -1e9, hz = 1e9;
+    for (const it of drag.items) { const [w, d] = fp(it.p); lx = Math.max(lx, -it.x0); hx = Math.min(hx, G - w - it.x0); lz = Math.max(lz, -it.z0); hz = Math.min(hz, G - d - it.z0); }
+    dx = clamp(dx, lx, hx); dz = clamp(dz, lz, hz);
+    const ex = new Set(drag.items.map(it => it.p.id)); let base = 0, topMax = 0;
+    for (const it of drag.items) { const [w, d] = fp(it.p), off = it.l0 - root.l0; for (let i = it.x0 + dx; i < it.x0 + dx + w; i++) for (let j = it.z0 + dz; j < it.z0 + dz + d; j++) base = Math.max(base, colTopEx(i, j, ex) - off); }
+    for (const it of drag.items) topMax = Math.max(topMax, base + it.l0 - root.l0 + T[it.p.type].h);
+    if (topMax <= MAXL) { drag.ok = true; for (const it of drag.items) { it.p.x = it.x0 + dx; it.p.z = it.z0 + dz; it.p.l = base + it.l0 - root.l0; place(it.o, it.p); } }
+  }
+  for (const it of drag.items) it.o.visible = drag.ok;
+}
+function endDrag(cancel, e) {
+  const d = drag; drag = null; ctl.enabled = true; $('#dock').classList.remove('trash');
+  for (const it of d.items) { setLayer(it.o, 0); it.o.visible = true; }
+  if (!cancel && !d.isNew && e && overDock(e)) {   // dropped on the tray: throw away
+    for (const it of d.items) { pieces().splice(pieces().indexOf(it.p), 1); pieceGroup.remove(it.o); objs.delete(it.p.id); }
+    save(); sfx('snap'); setSel(null); return;
+  }
+  if (cancel || !d.ok) {
+    if (d.isNew) { pieceGroup.remove(d.items[0].o); objs.delete(d.items[0].p.id); }
+    else for (const it of d.items) { it.p.x = it.x0; it.p.z = it.z0; it.p.l = it.l0; place(it.o, it.p); }
+    hist.pop(); if (!d.isNew) setSel(d.items[0].p); return;
+  }
+  setSel(d.items[0].p);
+  if (d.isNew) pieces().push(d.items[0].p);
+  else if (d.items.every(it => it.p.x === it.x0 && it.p.z === it.z0 && it.p.l === it.l0)) { hist.pop(); return; }
+  save(); sfx('click');
+}
+addEventListener('pointermove', e => {
+  lastPt = { clientX: e.clientX, clientY: e.clientY };
+  if (drag) { if (e.pointerId === drag.pid) updateDrag(e); return; }
+  if (trayDown && e.pointerId === trayDown.pid) {
+    const dx = e.clientX - trayDown.x, dy = e.clientY - trayDown.y;
+    if (dy < -18 && Math.abs(dy) > Math.abs(dx)) {   // pulled up out of the tray: new piece
+      S.type = trayDown.type; S.tool = 'build'; ui(); trayDown = null;
+      const p = { id: S.nextId++, type: S.type, x: 0, z: 0, l: 0, rot: S.rot, color: pickColor(T[S.type]) };
+      const o = makeObj(p); objs.set(p.id, o); pieceGroup.add(o);
+      beginDrag([p], e.pointerId, true); updateDrag(e);
+    }
+  }
+});
+addEventListener('pointerup', e => { trayDown = null; if (drag && e.pointerId === drag.pid) endDrag(false, e); });
+addEventListener('pointercancel', e => { trayDown = null; if (drag && e.pointerId === drag.pid) endDrag(true); });
+let tStart = null;   // stop the browser's scroll gesture when a piece is pulled upward out of the tray
+$('#tray').addEventListener('touchstart', e => { tStart = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+$('#tray').addEventListener('touchmove', e => { if (!tStart) return; const dx = e.touches[0].clientX - tStart[0], dy = e.touches[0].clientY - tStart[1]; if (drag || (dy < -4 && Math.abs(dy) > Math.abs(dx))) e.preventDefault(); }, { passive: false });
+$('#tray').addEventListener('pointerdown', e => { const b = e.target.closest('.pc'); if (b && S.mode === 'build' && !drag) trayDown = { pid: e.pointerId, x: e.clientX, y: e.clientY, type: b.dataset.p }; });
+
+/* ---------- physics ---------- */
+const breaks = [];
+let world = null, pb = [], cons = [], hinges = [], balls = [], simT = 0, driveSpeed = 0, wheelLinks = [];
+function startPhysics() {
+  world = new CANNON.World({ gravity: new CANNON.Vec3(0, -GRAV, 0) });
+  world.broadphase = new CANNON.SAPBroadphase(world); world.allowSleep = true; world.solver.iterations = 25;
+  world.defaultContactMaterial.friction = .6; world.defaultContactMaterial.restitution = .05;
+  const mG = new CANNON.Material('g'), mB = new CANNON.Material('b'), mW = new CANNON.Material('w');
+  world.addContactMaterial(new CANNON.ContactMaterial(mW, mG, { friction: 1.6, restitution: 0 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(mW, mB, { friction: 1.6, restitution: 0 }));
+  const sbox = (hx, hy, hz, x, y, z) => { const b = new CANNON.Body({ mass: 0, material: mG }); b.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz))); b.position.set(x, y, z); world.addBody(b); return b; };
+  const out = new CANNON.Body({ mass: 0, material: mG }); out.addShape(new CANNON.Plane()); out.quaternion.setFromEuler(-Math.PI / 2, 0, 0); out.position.y = -.62; world.addBody(out);
+  if (S.world === 'flat') sbox(G / 2, .3, G / 2, 0, -.3, 0);
+  else {
+    const top = CLIFF * PH, rw = GAP1 - GAP0 + 1, rgw = G - GAP1 - 1;
+    sbox(GAP0 / 2, (top + .6) / 2, G / 2, GAP0 / 2 - G / 2, (top - .6) / 2, 0);
+    sbox(rgw / 2, (top + .6) / 2, G / 2, G / 2 - rgw / 2, (top - .6) / 2, 0);
+    sbox(rw / 2, .3, G / 2, GAP0 + rw / 2 - G / 2, -.3, 0);
+  }
+  pb = []; cons = []; hinges = []; balls = []; wheelLinks = []; simT = 0;
+  const V = (x, y, z) => new CANNON.Vec3(x, y, z);
+  for (const p of pieces()) {
+    const t = T[p.type], H = t.h * PH, o = objs.get(p.id);
+    const b = new CANNON.Body({ mass: t.w * t.d * t.h * .1 * (t.k === 'glass' ? .7 : 1), material: mB });
+    if (t.k === 'arch') {
+      b.addShape(new CANNON.Box(V(.48, H / 2 - .005, t.d / 2 - .02)), V(-1.5, 0, 0));
+      b.addShape(new CANNON.Box(V(.48, H / 2 - .005, t.d / 2 - .02)), V(1.5, 0, 0));
+      b.addShape(new CANNON.Box(V(t.w / 2 - .02, .2, t.d / 2 - .02)), V(0, H / 2 - .2, 0));
+    } else if (t.k === 'wheel') b.addShape(new CANNON.Box(V(t.w / 2 - .02, .45, t.d / 2 - .02)), V(0, .15, 0));
+    else b.addShape(new CANNON.Box(V(t.w / 2 - .02, H / 2 - .005, t.d / 2 - .02)));
+    b.position.copy(o.position); b.quaternion.copy(o.quaternion); b.sleepSpeedLimit = .12; b.sleepTimeLimit = .6;
+    world.addBody(b); pb.push({ p, b, o });
+    if (t.k === 'wheel') for (const w of o.children.filter(c => c.userData.wheel)) {
+      const s = w.userData.wheel; scene.attach(w);
+      const wb = new CANNON.Body({ mass: .5, material: mW }); wb.addShape(new CANNON.Sphere(.54));
+      wb.position.copy(w.position); wb.quaternion.copy(w.quaternion); wb.angularDamping = .2; world.addBody(wb);
+      const hg = new CANNON.HingeConstraint(b, wb, { pivotA: V(s * (t.w / 2 + .2), -H / 2 + .54, 0), axisA: V(1, 0, 0), pivotB: V(0, 0, 0), axisB: V(1, 0, 0) });
+      hg.collideConnected = false; world.addConstraint(hg); hg.enableMotor(); hg.setMotorSpeed(0); hg.setMotorMaxForce(30);
+      hinges.push({ hg, s }); wheelLinks.push({ w, wb });
+    }
+  }
+  if (S.glue !== 'off') {
+    const k = STR[S.glue];
+    const lock = (a, b, n, tag) => { const c = new CANNON.LockConstraint(a, b, { maxForce: 1e6 }); c.collideConnected = false; const a0 = tag.split('>')[0]; c.limit = n * k * (a0 === 'ground' ? 2 : T[a0].k === 'wheel' ? 3 : 1); c.tag = tag; world.addConstraint(c); cons.push(c); };
+    const cells = p => { const [fw, fd] = fp(p), r = []; for (let i = p.x; i < p.x + fw; i++) for (let j = p.z; j < p.z + fd; j++) r.push(i * 100 + j); return r; };
+    const cc = new Map(pb.map(e => [e.p.id, new Set(cells(e.p))]));
+    for (const A of pb) for (const B of pb) {
+      if (B.p.l !== A.p.l + T[A.p.type].h) continue;
+      let n = 0; for (const c of cc.get(B.p.id)) if (cc.get(A.p.id).has(c)) n++;
+      if (n) lock(A.b, B.b, n, A.p.type + '>' + B.p.type);
+    }
+    for (const A of pb) {
+      if (T[A.p.type].k === 'wheel') continue;
+      let n = 0; for (const c of cc.get(A.p.id)) if (ground(Math.floor(c / 100), c % 100) === A.p.l) n++;
+      if (n) {   // anchor just under the piece so the joint's pivot sits on the contact face
+        const an = new CANNON.Body({ mass: 0 }); an.position.set(A.b.position.x, A.b.position.y - T[A.p.type].h * PH, A.b.position.z);
+        an.collisionFilterGroup = 0; an.collisionFilterMask = 0; world.addBody(an); lock(an, A.b, n, 'ground>' + A.p.type);
+      }
+    }
+  }
+}
+function stopPhysics() {
+  world = null; driveSpeed = 0; fx.clear(); for (const { w } of wheelLinks) scene.remove(w); wheelLinks = []; renderPieces();
+}
+const still = b => b.type === CANNON.Body.STATIC || b.sleepState === CANNON.Body.SLEEPING;
+function checkBreaks() {
+  if (simT < .5) return;
+  for (let i = cons.length - 1; i >= 0; i--) {
+    const c = cons[i];
+    if (still(c.bodyA) && still(c.bodyB)) { c.load = 0; continue; }   // solver reports junk when neither side can move
+    let m = 0; for (const e of c.equations) m = Math.max(m, Math.abs(e.multiplier));
+    c.load = (c.load || 0) * .6 + m * .4;   // smooth out one-step solver spikes
+    if (c.load > c.limit) { world.removeConstraint(c); cons.splice(i, 1); breaks.push(c.tag + ' ' + Math.round(c.load) + '/' + c.limit + ' @' + simT.toFixed(2)); c.bodyA.wakeUp(); c.bodyB.wakeUp(); snapSfx(); }
+  }
+}
+function stepPhysics() {
+  if (driveSpeed) { for (const { hg } of hinges) { hg.setMotorSpeed(driveSpeed); hg.bodyB.wakeUp(); } for (const { b } of pb) b.wakeUp(); }
+  world.step(1 / 60); simT += 1 / 60; checkBreaks();
+}
+function sync() {
+  for (const { b, o } of pb) { o.position.copy(b.position); o.quaternion.copy(b.quaternion); }
+  for (const { w, wb } of wheelLinks) { w.position.copy(wb.position); w.quaternion.copy(wb.quaternion); }
+  for (const { b, m } of balls) { m.position.copy(b.position); m.quaternion.copy(b.quaternion); }
+}
+const ballGeo = new THREE.SphereGeometry(.5, 20, 14), ballMat = new THREE.MeshStandardMaterial({ color: '#30343b', roughness: .3, metalness: .6 });
+function fire(e) {
+  cast(e); const h = hitScene(), sp = 42;
+  const start = cam.position.clone().addScaledVector(ray.ray.direction, 1.5);
+  let v;
+  if (h) { const d = h.point.clone().sub(start), tt = d.length() / sp; v = d.divideScalar(tt); v.y += .5 * GRAV * tt; }
+  else v = ray.ray.direction.clone().multiplyScalar(sp);
+  const b = new CANNON.Body({ mass: 6 }); b.addShape(new CANNON.Sphere(.5)); b.position.set(start.x, start.y, start.z); b.velocity.set(v.x, v.y, v.z); world.addBody(b);
+  const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; fx.add(m); balls.push({ b, m });
+  if (balls.length > 12) { const old = balls.shift(); world.removeBody(old.b); fx.remove(old.m); }
+  sfx('boom');
+}
+function setDrive(v) { driveSpeed = v; if (!v && world) for (const { hg } of hinges) hg.setMotorSpeed(0); }
+
+/* ---------- input ---------- */
+const canvas = renderer.domElement, ptrs = new Set();
+let down = null, multi = false;
+canvas.addEventListener('pointerdown', e => {
+  ptrs.add(e.pointerId); clearTimeout(holdT);
+  if (ptrs.size > 1) { multi = true; return; }
+  multi = false; down = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (S.mode !== 'build' || drag) return;
+  cast(e); const h = hitScene(), p = pieceOf(h); if (!p) return;
+  const q = h.point.clone().addScaledVector(h.face.normal.clone().transformDirection(h.object.matrixWorld), -.05), [pw, pd] = fp(p);
+  const grab = [clamp(Math.floor(q.x + G / 2) - p.x, 0, pw - 1), clamp(Math.floor(q.z + G / 2) - p.z, 0, pd - 1)];
+  const pid = e.pointerId;
+  holdT = setTimeout(() => { if (down && !multi && ptrs.has(pid) && !drag && S.mode === 'build') { beginDrag(stackFrom(p), pid, false, grab); updateDrag(lastPt || e); } }, 320);
+});
+const endPtr = e => {
+  clearTimeout(holdT);
+  if (drag) { ptrs.delete(e.pointerId); down = null; return; }
+  const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId);
+  if (!was || multi || !down || e.type !== 'pointerup') { if (!ptrs.size) down = null; return; }
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && performance.now() - down.t < 500) { S.mode === 'build' ? tapBuild(e) : fire(e); }
+  down = null;
+};
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+canvas.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) clearTimeout(holdT);  });
+addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') turn(); if ((e.ctrlKey || e.metaKey) && e.key === 'z') undo(); });
+
+let hintT;
+function hint(s) { const h = $('#hint'); h.textContent = s; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, 4000); }
+
+/* ---------- UI ---------- */
+$('#colors').innerHTML = `<button class="sw rnd" data-c="random" aria-label="Random colors"></button>` + PALETTE.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+$('#tray').innerHTML = TYPES.map(t => `<button class="pc" data-p="${t.id}"><i></i>${t.name}</button>`).join('');
+function ui() {
+  document.querySelectorAll('#worldSeg button').forEach(b => b.classList.toggle('on', b.dataset.w === S.world));
+  document.querySelectorAll('#toolSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tool));
+  document.querySelectorAll('#glueSeg button').forEach(b => b.classList.toggle('on', b.dataset.g === S.glue));
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === S.color));
+  document.querySelectorAll('.pc').forEach(b => b.classList.toggle('on', b.dataset.p === S.type));
+  const phys = S.mode === 'phys';
+  $('#bdock').hidden = phys; $('#pdock').hidden = !phys;
+  $('#play').textContent = phys ? 'Back to build' : 'Test it!';
+  const wheels = phys && hinges.length > 0;
+  $('#fwd').hidden = $('#back').hidden = !wheels;
+  $('#ptip').textContent = wheels ? 'Tap anywhere to fire the cannon. Hold Drive to roll anything on wheels.' : 'Tap anywhere to fire the cannon. Add a Wheels block to build something you can drive.';
+  $('#turn').textContent = sel ? 'Turn piece ↻' : S.rot ? 'Turn ↻ 90°' : 'Turn ↻';
+  $('#turn').classList.toggle('go', !!sel);
+}
+$('#worldSeg').onclick = e => { const w = e.target.dataset.w; if (w && w !== S.world) setWorld(w); };
+$('#toolSeg').onclick = e => { const t = e.target.dataset.t; if (t) { S.tool = t; sel = null; ui(); hint(t === 'build' ? 'Pull a piece up out of the tray onto the board' : t === 'paint' ? 'Tap a piece to paint it' : 'Tap a piece to remove it'); } };
+$('#glueSeg').onclick = e => { const g = e.target.dataset.g; if (g) { S.glue = g; stopPhysics(); startPhysics(); ui(); hint(g === 'off' ? 'Loose: pieces just rest on each other' : g === 'weak' ? 'Weak snaps: easy to break apart' : 'Strong snaps: like real bricks'); } };
+$('#colors').onclick = e => { const c = e.target.dataset.c; if (c) { S.color = c; ui(); } };
+$('#tray').onclick = e => { const b = e.target.closest('.pc'); if (b) { S.type = b.dataset.p; if (S.tool !== 'build') S.tool = 'build'; sel = null; ui(); hint('Pull it up onto the board'); } };
+$('#turn').onclick = turn;
+function undo() { if (S.mode !== 'build' || !hist.length) return; sel = null; ui(); const a = JSON.parse(hist.pop()); pieces().length = 0; pieces().push(...a); renderPieces(); save(); }
+$('#undo').onclick = undo;
+let clearArm = 0;
+$('#clear').onclick = () => {
+  if (Date.now() - clearArm < 2500) { pushHist(); pieces().length = 0; renderPieces(); save(); $('#clear').textContent = 'Clear'; clearArm = 0; return; }
+  clearArm = Date.now(); $('#clear').textContent = 'Tap again'; setTimeout(() => $('#clear').textContent = 'Clear', 2500);
+};
+$('#play').onclick = () => {
+  if (drag) endDrag(true);
+  if (S.mode === 'build') { S.mode = 'phys'; startPhysics(); hint('Tap to fire the cannon!'); }
+  else { S.mode = 'build'; stopPhysics(); hint('Pull pieces up from the tray'); }
+  ui();
+};
+$('#reset').onclick = () => { stopPhysics(); startPhysics(); ui(); };
+for (const [id, v] of [['#fwd', -9], ['#back', 9]]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); setDrive(v); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => setDrive(0));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function setWorld(w, first) {
+  sel = null;
+  if (S.mode === 'phys') { S.mode = 'build'; stopPhysics(); }
+  S.world = w; hist = []; buildTerrain(); renderPieces();
+  ctl.target.set(0, w === 'canyon' ? 4 : 2, 0);
+  if (!first) { cam.position.set(32, w === 'canyon' ? 38 : 33, 43); save(); }
+  ui();
+}
+
+/* ---------- starter builds ---------- */
+function demo() {
+  let id = 1; const mk = (type, x, z, l, rot, color) => ({ id: id++, type, x, z, l, rot, color });
+  const car = (x, z, l) => [mk('wheel', x, z, l, 1, '#e3342f'), mk('wheel', x + 6, z, l, 1, '#e3342f'), mk('p28', x, z, l + 3, 0, '#1e88e5'),
+    mk('b22', x + 1, z, l + 4, 0, '#ffd23f'), mk('glass', x + 3, z, l + 4, 1, '#a0d2eb'), mk('p24', x + 1, z, l + 7, 0, '#ffffff')];
+  const tower = []; for (let k = 0; k < 8; k++) tower.push(mk('b24', 24, 13, k * 3, 0, BRIGHT[k % 7]));
+  const flat = [...car(12, 24, 0), ...tower, mk('arch', 23, 20, 0, 0, '#f6993f'), mk('b14', 23, 20, 6, 0, '#38c172'),
+    mk('log4', 13, 13, 0, 0, WOOD[0]), mk('log4', 13, 16, 0, 0, WOOD[1]), mk('log4', 13, 13, 3, 1, WOOD[2]), mk('log4', 16, 13, 3, 1, WOOD[0])];
+  const canyon = car(9, 20, CLIFF);
+  return { flat, canyon };
+}
+
+/* ---------- thumbnails ---------- */
+function makeThumbs() {
+  try {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(120, 120);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#ffffff', '#8890a0', 2.2));
+    const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(3, 6, 4); sc.add(dl);
+    const c = new THREE.PerspectiveCamera(30, 1, .1, 100);
+    TYPES.forEach((t, i) => {
+      const o = makeObj({ id: -1, type: t.id, x: 0, z: 0, l: 0, rot: 0, color: t.k === 'log' ? WOOD[0] : t.k === 'glass' ? '#7fc0e6' : BRIGHT[i % 7] });
+      o.position.set(0, 0, 0); sc.add(o);
+      const R = Math.hypot(t.w + (t.k === 'wheel' ? .8 : 0), t.d, t.h * PH) / 2 + .35;
+      c.position.copy(new THREE.Vector3(1, .85, 1.3).normalize().multiplyScalar(R / Math.sin(Math.PI / 12))); c.lookAt(0, 0, 0);
+      r.render(sc, c);
+      const img = new Image(); img.src = r.domElement.toDataURL(); img.alt = ''; img.draggable = false;
+      $(`.pc[data-p="${t.id}"] i`).replaceWith(img); sc.remove(o);
+    });
+    r.dispose(); r.forceContextLoss();
+  } catch (e) {}
+}
+
+/* ---------- loop & boot ---------- */
+let last = performance.now(), acc = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (world) {
+    acc += dt; let n = 0;
+    while (acc >= 1 / 60 && n < 4) { stepPhysics(); acc -= 1 / 60; n++; }
+    if (n === 4) acc = 0;
+    sync();
+  }
+  if (sel && !pieces().includes(sel)) { sel = null; ui(); }
+  const so = sel && S.mode === 'build' && objs.get(sel.id);
+  selBox.visible = !!so; if (so) selBox.setFromObject(so);
+  ctl.update(); renderer.render(scene, cam);
+}
+function start(d) {
+  let data = d && d.builds ? d : null;
+  if (!data) try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  S.builds = data && data.builds ? { flat: data.builds.flat || [], canyon: data.builds.canyon || [] } : demo();
+  if (data && data.builds && data.g !== G) for (const p of [...S.builds.flat, ...S.builds.canyon]) { p.x += OLD_SHIFT; p.z += OLD_SHIFT; }
+  S.nextId = 1 + Math.max(0, ...S.builds.flat.map(p => p.id), ...S.builds.canyon.map(p => p.id));
+  resize(); setWorld(data && data.world === 'canyon' ? 'canyon' : 'flat', true);
+  if (S.world === 'canyon') cam.position.set(32, 38, 43);
+  $('#loading').remove(); makeThumbs(); requestAnimationFrame(loop);
+  setTimeout(() => $('#hint').style.opacity = 0, 5000);
+  window.claude?.hot?.snapshot?.(() => ({ builds: S.builds, world: S.world }));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
